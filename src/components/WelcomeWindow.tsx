@@ -3,11 +3,13 @@ import Image from "next/image";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { ProfileData } from "@/data/profile";
 import type { WindowPosition } from "@/types/window";
+import XpIcon from "@/components/XpIcons";
 
 type WelcomeWindowProps = {
   profile: ProfileData;
   isActive: boolean;
   isMaximized: boolean;
+  zIndex?: number;
   position: WindowPosition | null;
   onFocus: () => void;
   onClose: () => void;
@@ -15,15 +17,14 @@ type WelcomeWindowProps = {
   onMaximize: () => void;
   onOpenProjects: () => void;
   onOpenResume: () => void;
-  onTitleBarPointerDown: (
-    event: ReactPointerEvent<HTMLElement>,
-  ) => void;
+  onTitleBarPointerDown: (event: ReactPointerEvent<HTMLElement>) => void;
 };
 
 export default function WelcomeWindow({
   profile,
   isActive,
   isMaximized,
+  zIndex,
   position,
   onFocus,
   onClose,
@@ -38,26 +39,23 @@ export default function WelcomeWindow({
       className={`xp-window welcome-window ${
         isActive ? "active-window" : ""
       } ${isMaximized ? "maximized-window" : ""}`}
-      style={
-        position && !isMaximized
+      style={{
+        ...(position && !isMaximized
           ? {
               left: `${position.x}px`,
               top: `${position.y}px`,
               transform: "none",
             }
-          : undefined
-      }
+          : {}),
+        ...(zIndex !== undefined ? { zIndex } : {}),
+      }}
       onMouseDown={onFocus}
     >
-      <header
-        className="xp-title-bar"
-        onPointerDown={onTitleBarPointerDown}
-      >
+      <header className="xp-title-bar" onPointerDown={onTitleBarPointerDown}>
         <div className="xp-title">
           <span className="title-icon" aria-hidden="true">
-            💻
+            <XpIcon name="computer" size={17} />
           </span>
-
           Welcome to Kabir&apos;s Portfolio
         </div>
 
@@ -73,9 +71,7 @@ export default function WelcomeWindow({
           <button
             type="button"
             aria-label={
-              isMaximized
-                ? "Restore Welcome window"
-                : "Maximize Welcome window"
+              isMaximized ? "Restore Welcome window" : "Maximize Welcome window"
             }
             onClick={onMaximize}
           >
@@ -102,41 +98,33 @@ export default function WelcomeWindow({
 
       <div className="window-content">
         <div className="profile-picture-frame">
-  <Image
-    src="/images/profile-kabir.jpeg"
-    alt={`${profile.name} profile picture`}
-    width={145}
-    height={170}
-    className="profile-picture"
-    priority
-  />
-</div>
+          <Image
+            src="/images/profile-kabir.jpeg"
+            alt={`${profile.name} profile picture`}
+            width={145}
+            height={170}
+            className="profile-picture"
+            priority
+          />
+        </div>
 
         <div className="welcome-information">
           <p className="welcome-label">Welcome To My Portfolio!</p>
 
           <h1>{profile.name}</h1>
 
-          <h2>
-            {profile.professionalTitle}
-          </h2>
+          <h2>{profile.professionalTitle}</h2>
 
-          <p>
-            {profile.shortIntroduction}
-          </p>
+          <p>{profile.shortIntroduction}</p>
 
           <div className="welcome-highlights">
-  {profile.highlights.map((highlight) => (
-    <div
-      className="welcome-highlight"
-      key={highlight.title}
-    >
-      <strong>{highlight.title}</strong>
-
-      <span>{highlight.detail}</span>
-    </div>
-  ))}
-</div>
+            {profile.highlights.map((highlight) => (
+              <div className="welcome-highlight" key={highlight.title}>
+                <strong>{highlight.title}</strong>
+                <span>{highlight.detail}</span>
+              </div>
+            ))}
+          </div>
 
           <div className="welcome-actions">
             <button
@@ -147,11 +135,7 @@ export default function WelcomeWindow({
               View My Projects
             </button>
 
-            <button
-              type="button"
-              className="xp-button"
-              onClick={onOpenResume}
-            >
+            <button type="button" className="xp-button" onClick={onOpenResume}>
               View Resume
             </button>
           </div>
@@ -159,7 +143,7 @@ export default function WelcomeWindow({
       </div>
 
       <footer className="window-status-bar">
-        <span>4 portfolio sections</span>
+        <span>7 desktop shortcuts • 6 portfolio windows</span>
         <span>Ready</span>
       </footer>
     </section>

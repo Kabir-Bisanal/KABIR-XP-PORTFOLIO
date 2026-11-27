@@ -1,9 +1,11 @@
 "use client";
 
 import TaskbarClock from "@/components/TaskbarClock";
+import XpIcon from "@/components/XpIcons";
 
 type TaskbarProps = {
   startMenuOpen: boolean;
+  soundMuted: boolean;
 
   welcomeOpen: boolean;
   welcomeMinimized: boolean;
@@ -24,11 +26,16 @@ type TaskbarProps = {
   projectDetailsMinimized: boolean;
   selectedProjectTitle: string;
 
+  terminalOpen: boolean;
+  terminalMinimized: boolean;
+
   activeWindow: string;
 
   onToggleStartMenu: () => void;
+  onToggleSound: () => void;
   onShowDesktop: () => void;
   onOpenWelcome: () => void;
+  onOpenTerminal: () => void;
 
   onWelcomeTaskbarClick: () => void;
   onAboutTaskbarClick: () => void;
@@ -36,10 +43,12 @@ type TaskbarProps = {
   onResumeTaskbarClick: () => void;
   onContactTaskbarClick: () => void;
   onProjectDetailsTaskbarClick: () => void;
+  onTerminalTaskbarClick: () => void;
 };
 
 export default function Taskbar({
   startMenuOpen,
+  soundMuted,
 
   welcomeOpen,
   welcomeMinimized,
@@ -60,11 +69,16 @@ export default function Taskbar({
   projectDetailsMinimized,
   selectedProjectTitle,
 
+  terminalOpen,
+  terminalMinimized,
+
   activeWindow,
 
   onToggleStartMenu,
+  onToggleSound,
   onShowDesktop,
   onOpenWelcome,
+  onOpenTerminal,
 
   onWelcomeTaskbarClick,
   onAboutTaskbarClick,
@@ -72,20 +86,19 @@ export default function Taskbar({
   onResumeTaskbarClick,
   onContactTaskbarClick,
   onProjectDetailsTaskbarClick,
+  onTerminalTaskbarClick,
 }: TaskbarProps) {
   return (
     <footer className="taskbar">
       <button
-        className={`start-button ${
-          startMenuOpen ? "start-button-open" : ""
-        }`}
+        className={`start-button ${startMenuOpen ? "start-button-open" : ""}`}
         type="button"
         aria-expanded={startMenuOpen}
         aria-label="Open Start menu"
         onClick={onToggleStartMenu}
       >
         <span className="start-symbol" aria-hidden="true">
-          ◆
+          <XpIcon name="start-flag" size={18} />
         </span>
 
         <span>start</span>
@@ -98,7 +111,7 @@ export default function Taskbar({
           title="Show Desktop"
           onClick={onShowDesktop}
         >
-          <span aria-hidden="true">🖥️</span>
+          <XpIcon name="desktop" size={18} />
         </button>
 
         <button
@@ -107,7 +120,16 @@ export default function Taskbar({
           title="Kabir's Portfolio"
           onClick={onOpenWelcome}
         >
-          <span aria-hidden="true">🌐</span>
+          <XpIcon name="globe" size={18} />
+        </button>
+
+        <button
+          type="button"
+          aria-label="Open Command Prompt"
+          title="Command Prompt (cmd.exe)"
+          onClick={onOpenTerminal}
+        >
+          <XpIcon name="terminal" size={18} />
         </button>
       </div>
 
@@ -119,25 +141,31 @@ export default function Taskbar({
               : ""
           }`}
           type="button"
+          aria-label="Kabir's Portfolio window"
+          title="Kabir's Portfolio"
           onClick={onWelcomeTaskbarClick}
         >
-          <span aria-hidden="true">💻</span>
-          Kabir&apos;s Portfolio
+          <span className="task-icon" aria-hidden="true">
+            <XpIcon name="computer" size={16} />
+          </span>
+          <span className="task-label">Kabir&apos;s Portfolio</span>
         </button>
       )}
 
       {aboutOpen && (
         <button
           className={`active-task ${
-            activeWindow === "about" && !aboutMinimized
-              ? "selected-task"
-              : ""
+            activeWindow === "about" && !aboutMinimized ? "selected-task" : ""
           }`}
           type="button"
+          aria-label="About Me window"
+          title="About Me"
           onClick={onAboutTaskbarClick}
         >
-          <span aria-hidden="true">👤</span>
-          About Me
+          <span className="task-icon" aria-hidden="true">
+            <XpIcon name="user" size={16} />
+          </span>
+          <span className="task-label">About Me</span>
         </button>
       )}
 
@@ -149,25 +177,31 @@ export default function Taskbar({
               : ""
           }`}
           type="button"
+          aria-label="My Projects window"
+          title="My Projects"
           onClick={onProjectsTaskbarClick}
         >
-          <span aria-hidden="true">📁</span>
-          My Projects
+          <span className="task-icon" aria-hidden="true">
+            <XpIcon name="folder" size={16} />
+          </span>
+          <span className="task-label">My Projects</span>
         </button>
       )}
 
       {resumeOpen && (
         <button
           className={`active-task ${
-            activeWindow === "resume" && !resumeMinimized
-              ? "selected-task"
-              : ""
+            activeWindow === "resume" && !resumeMinimized ? "selected-task" : ""
           }`}
           type="button"
+          aria-label="Resume window"
+          title="Resume"
           onClick={onResumeTaskbarClick}
         >
-          <span aria-hidden="true">📄</span>
-          Resume
+          <span className="task-icon" aria-hidden="true">
+            <XpIcon name="resume" size={16} />
+          </span>
+          <span className="task-label">Resume</span>
         </button>
       )}
 
@@ -179,30 +213,56 @@ export default function Taskbar({
               : ""
           }`}
           type="button"
+          aria-label="Contact Me window"
+          title="Contact Me"
           onClick={onContactTaskbarClick}
         >
-          <span aria-hidden="true">✉️</span>
-          Contact Me
+          <span className="task-icon" aria-hidden="true">
+            <XpIcon name="mail" size={16} />
+          </span>
+          <span className="task-label">Contact Me</span>
         </button>
       )}
 
       {projectDetailsOpen && (
         <button
           className={`active-task ${
-            activeWindow === "projectDetails" &&
-            !projectDetailsMinimized
+            activeWindow === "projectDetails" && !projectDetailsMinimized
               ? "selected-task"
               : ""
           }`}
           type="button"
+          aria-label={`${selectedProjectTitle} window`}
+          title={selectedProjectTitle}
           onClick={onProjectDetailsTaskbarClick}
         >
-          <span aria-hidden="true">📁</span>
-          {selectedProjectTitle}
+          <span className="task-icon" aria-hidden="true">
+            <XpIcon name="folder" size={16} />
+          </span>
+          <span className="task-label">{selectedProjectTitle}</span>
         </button>
       )}
 
-      <TaskbarClock />
+      {terminalOpen && (
+        <button
+          className={`active-task ${
+            activeWindow === "terminal" && !terminalMinimized
+              ? "selected-task"
+              : ""
+          }`}
+          type="button"
+          aria-label="Command Prompt window"
+          title="Command Prompt"
+          onClick={onTerminalTaskbarClick}
+        >
+          <span className="task-icon" aria-hidden="true">
+            <XpIcon name="terminal" size={16} />
+          </span>
+          <span className="task-label">Command Prompt</span>
+        </button>
+      )}
+
+      <TaskbarClock soundMuted={soundMuted} onToggleSound={onToggleSound} />
     </footer>
   );
 }

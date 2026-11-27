@@ -17,18 +17,19 @@ export const metadata: Metadata = {
   },
 
   description:
-    "The professional portfolio of Kabir Bisanal, a Computer Science and Engineering student interested in software development, web applications, databases, automation, C#, Python and SQL.",
+    "The professional portfolio of Kabir Bisanal, a Computer Science undergraduate specializing in Data/ML and Full-Stack Development (Python, SQL, C#, TypeScript, Next.js, PostgreSQL, ASP.NET MVC).",
 
   keywords: [
     "Kabir Bisanal",
     "Software Developer",
-    "Computer Science Student",
-    "C# Developer",
+    "Full-Stack Developer",
+    "Data Science",
+    "Machine Learning",
     "Python Developer",
-    "Web Developer",
+    "TypeScript",
     "Next.js Portfolio",
     "Windows XP Portfolio",
-    "Automation",
+    "C#",
     "SQL",
   ],
 
@@ -51,13 +52,13 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Kabir Bisanal | Software Developer",
     description:
-      "Explore my software-development projects, technical skills, education, résumé and professional experience through an interactive Windows XP-inspired portfolio.",
+      "Explore my software-development projects, technical skills, education, résumé and internship experience through an interactive Windows XP-inspired portfolio.",
     type: "website",
     siteName: "Kabir XP Portfolio",
   },
 
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Kabir Bisanal | Software Developer",
     description:
       "An interactive Windows XP-inspired software-development portfolio.",
@@ -71,8 +72,9 @@ const jsonLd = {
     "@type": "Person",
     name: "Kabir Bisanal",
     url: "https://kabirbisanal.com",
+    email: "mailto:kabirbisanal01@gmail.com",
     description:
-      "Software developer and Computer Science and Engineering student building full-stack, data science, automation, and software projects.",
+      "Software developer and Computer Science undergraduate specializing in Data/ML and Full-Stack Development.",
     sameAs: [
       "https://github.com/Kabir-Bisanal",
       "https://www.linkedin.com/in/kabir-bisanal-638ba7276/",
@@ -80,12 +82,19 @@ const jsonLd = {
     knowsAbout: [
       "Software Development",
       "Python",
-      "C#",
       "SQL",
-      "Web Development",
+      "C#",
+      "TypeScript",
+      "Next.js",
+      "React",
+      "PostgreSQL",
+      "Supabase",
+      "ASP.NET MVC",
       "Data Science",
       "Machine Learning",
-      "Automation",
+      "XGBoost",
+      "Docker",
+      "Playwright",
     ],
   },
 };
@@ -94,22 +103,20 @@ type RootLayoutProps = Readonly<{
   children: React.ReactNode;
 }>;
 
-export default function RootLayout({
-  children,
-}: RootLayoutProps) {
+export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="en">
       <body>
-  <script
-    type="application/ld+json"
-    dangerouslySetInnerHTML={{
-      __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
-    }}
-  />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
 
-  {children}
-  <SpeedInsights />
-</body>
+        {children}
+        <SpeedInsights />
+      </body>
     </html>
   );
 }

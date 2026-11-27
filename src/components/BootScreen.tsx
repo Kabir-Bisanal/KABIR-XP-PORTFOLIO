@@ -5,16 +5,23 @@ import { useEffect, useRef, useState } from "react";
 type BootScreenProps = {
   onStart: () => void;
   onFinish: () => void;
+  replayCount?: number;
+  soundMuted?: boolean;
 };
 
 type BootPhase = "checking" | "waiting" | "starting" | "finished";
 
 const BOOT_SESSION_KEY = "xpBootPlayed";
 const STARTUP_AUDIO_PATH = "/audio/startup.mp3";
-const BOOT_DURATION = 1900;
+const BOOT_DURATION = 1500;
 const REDUCED_MOTION_BOOT_DURATION = 150;
 
-export default function BootScreen({ onStart, onFinish }: BootScreenProps) {
+export default function BootScreen({
+  onStart,
+  onFinish,
+  replayCount = 0,
+  soundMuted = false,
+}: BootScreenProps) {
   const [phase, setPhase] = useState<BootPhase>("checking");
   const [audioAvailable, setAudioAvailable] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -24,15 +31,17 @@ export default function BootScreen({ onStart, onFinish }: BootScreenProps) {
     let componentIsActive = true;
     let skipBoot = false;
 
-    try {
-      if (sessionStorage.getItem(BOOT_SESSION_KEY) === "true") {
-        skipBoot = true;
+    if (replayCount === 0) {
+      try {
+        if (sessionStorage.getItem(BOOT_SESSION_KEY) === "true") {
+          skipBoot = true;
+        }
+      } catch {
+        /*
+          Some privacy modes disable sessionStorage. The welcome experience
+          still works; it will simply be eligible to play again after reload.
+        */
       }
-    } catch {
-      /*
-        Some privacy modes disable sessionStorage. The welcome experience
-        still works; it will simply be eligible to play again after reload.
-      */
     }
 
     const initializationTimer = window.setTimeout(() => {
@@ -49,10 +58,6 @@ export default function BootScreen({ onStart, onFinish }: BootScreenProps) {
       setPhase("waiting");
     }, 0);
 
-    /*
-      Check before mounting the audio element so a missing optional file does
-      not create a failed media request or a console error.
-    */
     if (!skipBoot) {
       void fetch(STARTUP_AUDIO_PATH, {
         method: "HEAD",
@@ -76,7 +81,7 @@ export default function BootScreen({ onStart, onFinish }: BootScreenProps) {
         window.clearTimeout(completionTimerRef.current);
       }
     };
-  }, [onFinish]);
+  }, [onFinish, replayCount]);
 
   function startBootSequence() {
     if (phase !== "waiting") {
@@ -88,7 +93,7 @@ export default function BootScreen({ onStart, onFinish }: BootScreenProps) {
 
     const audioElement = audioRef.current;
 
-    if (audioElement) {
+    if (audioElement && !soundMuted) {
       audioElement.currentTime = 0;
 
       try {
@@ -152,7 +157,7 @@ export default function BootScreen({ onStart, onFinish }: BootScreenProps) {
 
             <span className="boot-screen-instruction" aria-live="polite">
               {phase === "waiting"
-                ? "Click anywhere to continue"
+                ? "Click anywhere or press Enter to continue"
                 : "Starting your portfolio..."}
             </span>
           </span>

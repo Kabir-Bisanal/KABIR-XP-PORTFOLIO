@@ -3,9 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
+import XpIcon, { type XpIconName } from "@/components/XpIcons";
 
 export type DesktopIconId =
-  "about" | "projects" | "topicora" | "smartstock" | "resume" | "contact";
+  | "about"
+  | "projects"
+  | "topicora"
+  | "smartstock"
+  | "resume"
+  | "contact"
+  | "terminal";
 
 type DesktopIconPosition = {
   x: number;
@@ -27,45 +34,51 @@ const GRID_ORIGIN = { x: 12, y: 18 };
 
 const desktopIcons: {
   id: DesktopIconId;
-  icon: string;
+  iconName: XpIconName;
   title: string;
   initialPosition: DesktopIconPosition;
 }[] = [
   {
     id: "about",
-    icon: "👤",
+    iconName: "user",
     title: "About Me",
     initialPosition: { x: 12, y: 18 },
   },
   {
     id: "projects",
-    icon: "📁",
+    iconName: "folder",
     title: "My Projects",
     initialPosition: { x: 12, y: 108 },
   },
   {
     id: "topicora",
-    icon: "📰",
+    iconName: "topicora",
     title: "Topicora",
     initialPosition: { x: 12, y: 198 },
   },
   {
     id: "smartstock",
-    icon: "📊",
+    iconName: "smartstock",
     title: "SmartStock",
     initialPosition: { x: 12, y: 288 },
   },
   {
     id: "resume",
-    icon: "📄",
+    iconName: "resume",
     title: "Resume",
     initialPosition: { x: 12, y: 378 },
   },
   {
     id: "contact",
-    icon: "✉️",
+    iconName: "mail",
     title: "Contact Me",
     initialPosition: { x: 12, y: 468 },
+  },
+  {
+    id: "terminal",
+    iconName: "terminal",
+    title: "Command Prompt",
+    initialPosition: { x: 112, y: 18 },
   },
 ];
 
@@ -360,7 +373,7 @@ export default function DesktopIcons({
             }}
           >
             <span className="desktop-icon-image" aria-hidden="true">
-              {item.icon}
+              <XpIcon name={item.iconName} size={42} />
             </span>
 
             <span className="desktop-icon-title">{item.title}</span>

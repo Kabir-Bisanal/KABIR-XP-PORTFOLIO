@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import type { ProfileData } from "@/data/profile";
+import XpIcon from "@/components/XpIcons";
 
 type StartMenuProps = {
   profile: ProfileData;
@@ -12,6 +13,8 @@ type StartMenuProps = {
   onOpenProjects: () => void;
   onOpenResume: () => void;
   onOpenContact: () => void;
+  onOpenTerminal: () => void;
+  onReplayBoot: () => void;
 };
 
 export default function StartMenu({
@@ -23,6 +26,8 @@ export default function StartMenu({
   onOpenProjects,
   onOpenResume,
   onOpenContact,
+  onOpenTerminal,
+  onReplayBoot,
 }: StartMenuProps) {
   if (!isOpen) {
     return null;
@@ -36,18 +41,18 @@ export default function StartMenu({
   return (
     <section className="start-menu" aria-label="Portfolio Start menu">
       <header className="start-menu-header">
-<div className="start-menu-avatar">
-  <Image
-    src="/images/profile-kabir.jpeg"
-    alt={`${profile.name} profile picture`}
-    width={49}
-    height={49}
-    className="start-menu-avatar-image"
-  />
-</div>
+        <div className="start-menu-avatar">
+          <Image
+            src="/images/profile-kabir.jpeg"
+            alt={`${profile.name} profile picture`}
+            width={49}
+            height={49}
+            className="start-menu-avatar-image"
+          />
+        </div>
         <div>
           <h2>{profile.name}</h2>
-<p>{profile.professionalTitle}</p>
+          <p>{profile.professionalTitle}</p>
         </div>
       </header>
 
@@ -58,7 +63,9 @@ export default function StartMenu({
             className="start-menu-item featured-start-item"
             onClick={() => runAction(onOpenWelcome)}
           >
-            <span className="start-menu-icon">💻</span>
+            <span className="start-menu-icon">
+              <XpIcon name="computer" size={28} />
+            </span>
 
             <span>
               <strong>Kabir&apos;s Portfolio</strong>
@@ -71,11 +78,13 @@ export default function StartMenu({
             className="start-menu-item"
             onClick={() => runAction(onOpenAbout)}
           >
-            <span className="start-menu-icon">👤</span>
+            <span className="start-menu-icon">
+              <XpIcon name="user" size={28} />
+            </span>
 
             <span>
               <strong>About Me</strong>
-              <small>Professional profile and education</small>
+              <small>Profile, internship and education</small>
             </span>
           </button>
 
@@ -84,11 +93,13 @@ export default function StartMenu({
             className="start-menu-item"
             onClick={() => runAction(onOpenProjects)}
           >
-            <span className="start-menu-icon">📁</span>
+            <span className="start-menu-icon">
+              <XpIcon name="folder" size={28} />
+            </span>
 
             <span>
               <strong>My Projects</strong>
-              <small>View software and development projects</small>
+              <small>View SmartStock, Topicora &amp; more</small>
             </span>
           </button>
 
@@ -97,11 +108,13 @@ export default function StartMenu({
             className="start-menu-item"
             onClick={() => runAction(onOpenResume)}
           >
-            <span className="start-menu-icon">📄</span>
+            <span className="start-menu-icon">
+              <XpIcon name="resume" size={28} />
+            </span>
 
             <span>
               <strong>Resume</strong>
-              <small>Education, skills and experience</small>
+              <small>View or download PDF resume</small>
             </span>
           </button>
 
@@ -110,20 +123,41 @@ export default function StartMenu({
             className="start-menu-item"
             onClick={() => runAction(onOpenContact)}
           >
-            <span className="start-menu-icon">✉️</span>
+            <span className="start-menu-icon">
+              <XpIcon name="mail" size={28} />
+            </span>
 
             <span>
               <strong>Contact Me</strong>
-              <small>Send a professional message</small>
+              <small>Email, LinkedIn &amp; direct message</small>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="start-menu-item"
+            onClick={() => runAction(onOpenTerminal)}
+          >
+            <span className="start-menu-icon">
+              <XpIcon name="terminal" size={28} />
+            </span>
+
+            <span>
+              <strong>Command Prompt</strong>
+              <small>Interactive portfolio CLI (cmd.exe)</small>
             </span>
           </button>
 
           <div className="start-menu-divider" />
 
-          <div className="all-programs">
-            <span>All Portfolio Sections</span>
+          <button
+            type="button"
+            className="all-programs"
+            onClick={() => runAction(onOpenProjects)}
+          >
+            <span>All Projects</span>
             <span aria-hidden="true">▶</span>
-          </div>
+          </button>
         </div>
 
         <div className="start-menu-right">
@@ -132,7 +166,7 @@ export default function StartMenu({
             className="start-menu-system-item"
             onClick={() => runAction(onOpenAbout)}
           >
-            <span>👤</span>
+            <XpIcon name="user" size={20} />
             <strong>My Profile</strong>
           </button>
 
@@ -141,8 +175,8 @@ export default function StartMenu({
             className="start-menu-system-item"
             onClick={() => runAction(onOpenProjects)}
           >
-            <span>📂</span>
-            <strong>My Documents</strong>
+            <XpIcon name="folder" size={20} />
+            <strong>My Projects</strong>
           </button>
 
           <button
@@ -150,22 +184,22 @@ export default function StartMenu({
             className="start-menu-system-item"
             onClick={() => runAction(onOpenResume)}
           >
-            <span>📄</span>
+            <XpIcon name="resume" size={20} />
             <strong>My Resume</strong>
           </button>
 
           <div className="start-menu-right-divider" />
 
           <div className="start-menu-system-information">
-            <span>🛠️</span>
+            <XpIcon name="skills" size={20} />
             <span>
               <strong>Technical Skills</strong>
-              <small>C#, Python, SQL and web development</small>
+              <small>Python, SQL, C#, TypeScript, Next.js &amp; ML</small>
             </span>
           </div>
 
           <div className="start-menu-system-information">
-            <span>🎓</span>
+            <XpIcon name="graduation" size={20} />
             <span>
               <strong>Education</strong>
               <small>{profile.branch}</small>
@@ -179,20 +213,23 @@ export default function StartMenu({
             className="start-menu-system-item"
             onClick={() => runAction(onOpenContact)}
           >
-            <span>❓</span>
+            <XpIcon name="help" size={20} />
             <strong>Help and Contact</strong>
           </button>
         </div>
       </div>
 
       <footer className="start-menu-footer">
-        <div className="start-footer-status">
-          <span>🟢</span>
-          Portfolio online
-        </div>
+        <button
+          type="button"
+          className="start-footer-action"
+          onClick={() => runAction(onReplayBoot)}
+        >
+          <XpIcon name="power" size={16} />
+          Replay Welcome
+        </button>
 
         <button type="button" onClick={onClose}>
-          <span>❌</span>
           Close Menu
         </button>
       </footer>

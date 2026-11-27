@@ -2,33 +2,39 @@
 import Image from "next/image";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { ProfileData } from "@/data/profile";
-import { technicalSkills } from "@/data/skills";
+import { skillCategories } from "@/data/skills";
 import type { WindowPosition } from "@/types/window";
+import XpIcon from "@/components/XpIcons";
 
 type AboutWindowProps = {
   profile: ProfileData;
   isActive: boolean;
   isMaximized: boolean;
+  zIndex?: number;
   position: WindowPosition | null;
   onFocus: () => void;
   onClose: () => void;
   onMinimize: () => void;
   onMaximize: () => void;
-  onTitleBarPointerDown: (
-    event: ReactPointerEvent<HTMLElement>,
-  ) => void;
+  onOpenProjects: () => void;
+  onOpenResume: () => void;
+  onOpenSearch: () => void;
+  onTitleBarPointerDown: (event: ReactPointerEvent<HTMLElement>) => void;
 };
-
 
 export default function AboutWindow({
   profile,
   isActive,
   isMaximized,
+  zIndex,
   position,
   onFocus,
   onClose,
   onMinimize,
   onMaximize,
+  onOpenProjects,
+  onOpenResume,
+  onOpenSearch,
   onTitleBarPointerDown,
 }: AboutWindowProps) {
   return (
@@ -36,27 +42,24 @@ export default function AboutWindow({
       className={`xp-window about-window ${
         isActive ? "active-window" : ""
       } ${isMaximized ? "maximized-window" : ""}`}
-      style={
-        position && !isMaximized
+      style={{
+        ...(position && !isMaximized
           ? {
               left: `${position.x}px`,
               top: `${position.y}px`,
               transform: "none",
             }
-          : undefined
-      }
+          : {}),
+        ...(zIndex !== undefined ? { zIndex } : {}),
+      }}
       onMouseDown={onFocus}
     >
-      <header
-        className="xp-title-bar"
-        onPointerDown={onTitleBarPointerDown}
-      >
+      <header className="xp-title-bar" onPointerDown={onTitleBarPointerDown}>
         <div className="xp-title">
           <span className="title-icon" aria-hidden="true">
-            👤
+            <XpIcon name="user" size={17} />
           </span>
-
-          About Me - Kabir Bisanal
+          About Me - {profile.name}
         </div>
 
         <div className="window-controls">
@@ -100,41 +103,47 @@ export default function AboutWindow({
       </div>
 
       <div className="about-toolbar">
-        <button type="button">← Back</button>
-        <button type="button">→ Forward</button>
-        <button type="button">🔍 Search</button>
-        <button type="button">📁 Folders</button>
+        <button type="button" onClick={onClose}>
+          ← Desktop
+        </button>
+        <button type="button" onClick={onOpenResume}>
+          Resume →
+        </button>
+        <button type="button" onClick={onOpenSearch}>
+          <XpIcon name="search" size={14} /> Search
+        </button>
+        <button type="button" onClick={onOpenProjects}>
+          <XpIcon name="folder" size={14} /> Projects
+        </button>
       </div>
 
       <div className="address-bar">
         <span>Address</span>
 
         <div className="address-input">
-          <span aria-hidden="true">👤</span>
+          <XpIcon name="user" size={14} />
           C:\Kabir\Portfolio\About Me
         </div>
 
-        <button type="button">Go</button>
+        <button type="button" onClick={onOpenProjects}>
+          Go
+        </button>
       </div>
 
       <div className="about-content">
         <aside className="about-sidebar">
-<div className="about-profile-picture">
-  <Image
-    src="/images/profile-kabir.jpeg"
-    alt={`${profile.name} profile picture`}
-    width={125}
-    height={140}
-    className="about-profile-image"
-  />
-</div>
+          <div className="about-profile-picture">
+            <Image
+              src="/images/profile-kabir.jpeg"
+              alt={`${profile.name} profile picture`}
+              width={125}
+              height={140}
+              className="about-profile-image"
+            />
+          </div>
           <h2>{profile.name}</h2>
 
-          <p className="about-role">
-            {profile.professionalTitle}
-            <br />
-            and Software Developer
-          </p>
+          <p className="about-role">{profile.professionalTitle}</p>
 
           <div className="about-sidebar-section">
             <h3>Profile Details</h3>
@@ -148,7 +157,7 @@ export default function AboutWindow({
             <p>
               <strong>Education:</strong>
               <br />
-              {profile.branch}
+              {profile.branch} ({profile.educationPeriod})
             </p>
 
             <p>
@@ -161,48 +170,52 @@ export default function AboutWindow({
 
         <div className="about-main">
           <section className="about-introduction">
-            <p className="about-small-heading">
-              Welcome to my profile
-            </p>
+            <p className="about-small-heading">Welcome to my profile</p>
 
             <h1>Hello, I&apos;m Kabir.</h1>
 
+            <p>{profile.shortIntroduction}</p>
+
             <p>
-              {profile.shortIntroduction}
+              I enjoy learning how software works end-to-end by building
+              practical systems—from time-series forecasting pipelines and
+              PostgreSQL/Supabase backends to full-stack web apps with React,
+              Next.js, and ASP.NET MVC.
             </p>
 
             <p>
-              I enjoy learning how software works by building practical
-              projects. My current focus includes C#, Python, SQL,
-              ASP.NET Core, web development and browser automation.
-            </p>
-
-            <p>
-              I am also gaining professional experience through an
-              internship, where I am learning how development tools,
-              databases and real software projects are used in an
-              organisation.
+              During my internship at {profile.internship.company} (
+              {profile.internship.period}), I built full-stack web modules in
+              ASP.NET MVC and C#, wrote relational SQL queries, collaborated via
+              Git and GitHub, and worked on client CRM workflow specifications.
             </p>
           </section>
 
           <section className="about-section">
-            <h2>Education</h2>
+            <h2>Education &amp; Certification</h2>
 
             <div className="about-information-card">
               <span className="about-card-icon" aria-hidden="true">
-                🎓
+                <XpIcon name="graduation" size={34} />
               </span>
 
               <div>
-                <h3>{profile.degree}</h3>
+                <h3>
+                  {profile.degree} — {profile.educationPeriod}
+                </h3>
 
-<p>
-  {profile.branch}
-  <br />
-  {profile.college}
-  <br />
-  {profile.university}
-</p>
+                <p>
+                  {profile.branch}
+                  <br />
+                  {profile.college}, {profile.location}
+                  <br />
+                  {profile.university}
+                </p>
+
+                <p className="about-certification-line">
+                  <strong>Certification:</strong> {profile.certification.title}{" "}
+                  — {profile.certification.details}
+                </p>
               </div>
             </div>
           </section>
@@ -212,45 +225,49 @@ export default function AboutWindow({
 
             <div className="about-interest-grid">
               <div className="about-interest">
-                <span aria-hidden="true">💻</span>
+                <XpIcon name="code" size={24} />
 
                 <div>
-                  <h3>Software Development</h3>
+                  <h3>Full-Stack Development</h3>
                   <p>
-                    Creating useful and maintainable applications.
+                    Building responsive, role-aware web applications with
+                    Next.js, React, TypeScript, and ASP.NET MVC.
                   </p>
                 </div>
               </div>
 
               <div className="about-interest">
-                <span aria-hidden="true">🌐</span>
+                <XpIcon name="smartstock" size={24} />
 
                 <div>
-                  <h3>Web Development</h3>
+                  <h3>Data Science &amp; ML</h3>
                   <p>
-                    Building responsive and interactive websites.
+                    Time-series forecasting, feature engineering, and predictive
+                    modeling with Python, scikit-learn, and XGBoost.
                   </p>
                 </div>
               </div>
 
               <div className="about-interest">
-                <span aria-hidden="true">⚙️</span>
+                <XpIcon name="database" size={24} />
 
                 <div>
-                  <h3>Automation</h3>
+                  <h3>Databases &amp; Security</h3>
                   <p>
-                    Automating repetitive browser and data tasks.
+                    Designing PostgreSQL schemas, SQL queries, and Row-Level
+                    Security policies.
                   </p>
                 </div>
               </div>
 
               <div className="about-interest">
-                <span aria-hidden="true">🗄️</span>
+                <XpIcon name="terminal" size={24} />
 
                 <div>
-                  <h3>Databases</h3>
+                  <h3>Testing &amp; DevOps</h3>
                   <p>
-                    Working with SQL and structured information.
+                    Automated testing with Vitest and Playwright, Docker
+                    containers, and GitHub Actions CI.
                   </p>
                 </div>
               </div>
@@ -260,10 +277,17 @@ export default function AboutWindow({
           <section className="about-section">
             <h2>Technical Skills</h2>
 
-            <div className="about-skills">
-              {technicalSkills.map((skill) => (
-  <span key={skill}>{skill}</span>
-))}
+            <div className="about-skill-groups">
+              {skillCategories.map((group) => (
+                <div className="about-skill-group" key={group.category}>
+                  <h3>{group.category}</h3>
+                  <div className="about-skills">
+                    {group.items.map((skill) => (
+                      <span key={skill}>{skill}</span>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
           </section>
 
@@ -271,10 +295,9 @@ export default function AboutWindow({
             <h2>Career Objective</h2>
 
             <p>
-              My goal is to become a skilled software developer by
-              continuously improving my programming knowledge, working
-              on real projects and gaining practical industry
-              experience.
+              My goal is to contribute as a software developer across full-stack
+              engineering and data/ML systems, delivering reliable, tested
+              software while continuing to grow in production engineering teams.
             </p>
           </section>
         </div>

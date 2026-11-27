@@ -1,66 +1,89 @@
 "use client";
 
+import { useRef } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { ProfileData } from "@/data/profile";
-import { technicalSkills } from "@/data/skills";
+import { skillCategories } from "@/data/skills";
 import type { PortfolioProject } from "@/data/projects";
 import type { WindowPosition } from "@/types/window";
+import XpIcon, { type XpIconName } from "@/components/XpIcons";
 
 type ResumeWindowProps = {
   projects: PortfolioProject[];
   profile: ProfileData;
   isActive: boolean;
   isMaximized: boolean;
+  zIndex?: number;
   position: WindowPosition | null;
   onFocus: () => void;
   onClose: () => void;
   onMinimize: () => void;
   onMaximize: () => void;
-  onTitleBarPointerDown: (
-    event: ReactPointerEvent<HTMLElement>,
-  ) => void;
+  onOpenProjects: () => void;
+  onTitleBarPointerDown: (event: ReactPointerEvent<HTMLElement>) => void;
 };
 
 const resumeFilePath = "/resume/Kabir-Bisanal-Resume-Updated.pdf";
+
+const RESUME_SECTIONS: {
+  id: string;
+  label: string;
+  icon: XpIconName;
+}[] = [
+  { id: "resume-summary", label: "Professional Summary", icon: "user" },
+  { id: "resume-experience", label: "Experience", icon: "skills" },
+  { id: "resume-education", label: "Education & Certs", icon: "graduation" },
+  { id: "resume-skills", label: "Technical Skills", icon: "code" },
+  { id: "resume-projects", label: "Projects", icon: "folder" },
+];
 
 export default function ResumeWindow({
   profile,
   projects,
   isActive,
   isMaximized,
+  zIndex,
   position,
   onFocus,
   onClose,
   onMinimize,
   onMaximize,
+  onOpenProjects,
   onTitleBarPointerDown,
 }: ResumeWindowProps) {
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  function scrollToSection(sectionId: string) {
+    const container = contentRef.current;
+    if (!container) return;
+    const section = container.querySelector<HTMLElement>(`#${sectionId}`);
+    if (section) {
+      section.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
   return (
     <section
       className={`xp-window resume-window ${
         isActive ? "active-window" : ""
       } ${isMaximized ? "maximized-window" : ""}`}
-      style={
-        position && !isMaximized
+      style={{
+        ...(position && !isMaximized
           ? {
               left: `${position.x}px`,
               top: `${position.y}px`,
               transform: "none",
             }
-          : undefined
-      }
+          : {}),
+        ...(zIndex !== undefined ? { zIndex } : {}),
+      }}
       onMouseDown={onFocus}
     >
-      {/* Window title bar */}
-      <header
-        className="xp-title-bar"
-        onPointerDown={onTitleBarPointerDown}
-      >
+      <header className="xp-title-bar" onPointerDown={onTitleBarPointerDown}>
         <div className="xp-title">
           <span className="title-icon" aria-hidden="true">
-            📄
+            <XpIcon name="resume" size={17} />
           </span>
-
           {profile.name} - Resume
         </div>
 
@@ -76,9 +99,7 @@ export default function ResumeWindow({
           <button
             type="button"
             aria-label={
-              isMaximized
-                ? "Restore Resume window"
-                : "Maximize Resume window"
+              isMaximized ? "Restore Resume window" : "Maximize Resume window"
             }
             onClick={onMaximize}
           >
@@ -96,7 +117,6 @@ export default function ResumeWindow({
         </div>
       </header>
 
-      {/* Windows XP menu */}
       <div className="window-menu">
         <span>File</span>
         <span>Edit</span>
@@ -105,11 +125,14 @@ export default function ResumeWindow({
         <span>Help</span>
       </div>
 
-      {/* Resume toolbar */}
       <div className="resume-toolbar">
-        <button type="button">← Back</button>
+        <button type="button" onClick={onClose}>
+          ← Desktop
+        </button>
 
-        <button type="button">→ Forward</button>
+        <button type="button" onClick={onOpenProjects}>
+          Projects →
+        </button>
 
         <a
           href={resumeFilePath}
@@ -117,7 +140,7 @@ export default function ResumeWindow({
           rel="noreferrer"
           className="resume-toolbar-link"
         >
-          👁️ Open PDF
+          <XpIcon name="resume" size={14} /> Open PDF
         </a>
 
         <a
@@ -125,52 +148,39 @@ export default function ResumeWindow({
           download="Kabir-Bisanal-Resume-Updated.pdf"
           className="resume-toolbar-link"
         >
-          💾 Download
+          <XpIcon name="folder" size={14} /> Download
         </a>
       </div>
 
-      {/* Address bar */}
       <div className="address-bar">
         <span>Address</span>
 
         <div className="address-input">
-          <span aria-hidden="true">📄</span>
+          <XpIcon name="resume" size={14} />
           C:\Kabir\Portfolio\Resume
         </div>
 
-        <button type="button">Go</button>
+        <button type="button" onClick={() => scrollToSection("resume-summary")}>
+          Go
+        </button>
       </div>
 
-      <div className="resume-content">
-        {/* Left sidebar */}
+      <div ref={contentRef} className="resume-content">
         <aside className="resume-sidebar">
           <div className="resume-sidebar-box">
             <h3>Resume Sections</h3>
 
-            <div className="resume-navigation-item">
-              <span aria-hidden="true">👤</span>
-              Professional Summary
-            </div>
-
-            <div className="resume-navigation-item">
-              <span aria-hidden="true">💼</span>
-              Experience
-            </div>
-
-            <div className="resume-navigation-item">
-              <span aria-hidden="true">🎓</span>
-              Education
-            </div>
-
-            <div className="resume-navigation-item">
-              <span aria-hidden="true">🛠️</span>
-              Technical Skills
-            </div>
-
-            <div className="resume-navigation-item">
-              <span aria-hidden="true">📁</span>
-              Projects
-            </div>
+            {RESUME_SECTIONS.map((section) => (
+              <button
+                key={section.id}
+                type="button"
+                className="resume-navigation-item"
+                onClick={() => scrollToSection(section.id)}
+              >
+                <XpIcon name={section.icon} size={15} />
+                {section.label}
+              </button>
+            ))}
           </div>
 
           <div className="resume-sidebar-box">
@@ -195,31 +205,25 @@ export default function ResumeWindow({
             </p>
 
             <div className="resume-sidebar-actions">
-              <a
-                href={resumeFilePath}
-                target="_blank"
-                rel="noreferrer"
-              >
-                📄 Open Resume
+              <a href={resumeFilePath} target="_blank" rel="noreferrer">
+                Open Resume PDF ↗
               </a>
 
               <a
                 href={resumeFilePath}
                 download="Kabir-Bisanal-Resume-Updated.pdf"
               >
-                💾 Download Resume
+                Download Resume PDF
               </a>
             </div>
           </div>
 
           <div className="resume-note">
-            This résumé preview is also available as a downloadable PDF.
-            Recruiters can open or save the document using the buttons
-            above.
+            This résumé preview mirrors the downloadable PDF. Recruiters can
+            open or save the PDF directly using the buttons above.
           </div>
         </aside>
 
-        {/* Main resume document */}
         <article className="resume-document">
           <header className="resume-header">
             <div>
@@ -235,44 +239,31 @@ export default function ResumeWindow({
             </div>
           </header>
 
-          {/* Contact information row */}
           <div className="resume-contact-row">
-            <span>📍 {profile.location}</span>
+            <span>
+              <XpIcon name="location" size={13} /> {profile.location}
+            </span>
 
-            {profile.email ? (
+            {profile.email && (
               <a href={`mailto:${profile.email}`}>
-                ✉️ {profile.email}
+                <XpIcon name="mail" size={13} /> {profile.email}
               </a>
-            ) : (
-              <span>✉️ Email will be added</span>
             )}
 
-            {profile.linkedInUrl ? (
-              <a
-                href={profile.linkedInUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
-                🔗 LinkedIn
+            {profile.linkedInUrl && (
+              <a href={profile.linkedInUrl} target="_blank" rel="noreferrer">
+                <XpIcon name="link" size={13} /> LinkedIn ↗
               </a>
-            ) : (
-              <span>🔗 LinkedIn will be added</span>
             )}
 
-            {profile.githubUrl ? (
-              <a
-                href={profile.githubUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
-                💻 github.com/{profile.githubUsername}
+            {profile.githubUrl && (
+              <a href={profile.githubUrl} target="_blank" rel="noreferrer">
+                <XpIcon name="code" size={13} /> github.com/
+                {profile.githubUsername} ↗
               </a>
-            ) : (
-              <span>💻 GitHub will be added</span>
             )}
           </div>
 
-          {/* PDF buttons */}
           <div className="resume-document-actions">
             <a
               href={resumeFilePath}
@@ -280,7 +271,7 @@ export default function ResumeWindow({
               rel="noreferrer"
               className="xp-button resume-action-link"
             >
-              Open PDF Resume
+              Open PDF Resume ↗
             </a>
 
             <a
@@ -292,16 +283,38 @@ export default function ResumeWindow({
             </a>
           </div>
 
-          {/* Professional summary */}
-          <section className="resume-section">
+          <section id="resume-summary" className="resume-section">
             <h2>Professional Summary</h2>
 
             <p>{profile.shortIntroduction}</p>
           </section>
 
-          {/* Education */}
-          <section className="resume-section">
-            <h2>Education</h2>
+          <section id="resume-experience" className="resume-section">
+            <h2>Experience</h2>
+
+            <div className="resume-entry">
+              <div className="resume-entry-heading">
+                <div>
+                  <h3>{profile.internship.role}</h3>
+
+                  <h4>
+                    {profile.internship.company} • {profile.internship.location}
+                  </h4>
+                </div>
+
+                <span>{profile.internship.period}</span>
+              </div>
+
+              <ul>
+                {profile.internship.highlights.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          </section>
+
+          <section id="resume-education" className="resume-section">
+            <h2>Education &amp; Certifications</h2>
 
             <div className="resume-entry">
               <div className="resume-entry-heading">
@@ -311,93 +324,78 @@ export default function ResumeWindow({
                   <h4>{profile.branch}</h4>
                 </div>
 
-                <span>Currently pursuing</span>
+                <span>{profile.educationPeriod}</span>
               </div>
 
               <p>
-                {profile.college}
+                {profile.college}, {profile.location}
                 <br />
                 {profile.university}
+              </p>
+
+              <p className="resume-extra-line">
+                <strong>Certification:</strong> {profile.certification.title} (
+                {profile.certification.details})
+              </p>
+
+              <p className="resume-extra-line">
+                <strong>Relevant Coursework:</strong>{" "}
+                {profile.coursework.join(", ")}
               </p>
             </div>
           </section>
 
-          {/* Professional experience */}
-          <section className="resume-section">
-            <h2>Professional Experience</h2>
-
-            <div className="resume-entry">
-              <div className="resume-entry-heading">
-                <div>
-                  <h3>Software Development Intern</h3>
-
-                  <h4>Company information will be added later</h4>
-                </div>
-
-                <span>Current</span>
-              </div>
-
-              <ul>
-                <li>
-                  Learning how software-development tools and databases
-                  are used in real projects.
-                </li>
-
-                <li>
-                  Developing practical knowledge of programming, version
-                  control and team-based development.
-                </li>
-
-                <li>
-                  Exploring database technologies and
-                  application-development workflows.
-                </li>
-              </ul>
-            </div>
-          </section>
-
-          {/* Technical skills */}
-          <section className="resume-section">
+          <section id="resume-skills" className="resume-section">
             <h2>Technical Skills</h2>
 
-            <div className="resume-skills">
-              {technicalSkills.map((skill) => (
-                <span key={skill}>{skill}</span>
+            <div className="resume-skill-groups">
+              {skillCategories.map((group) => (
+                <div className="resume-skill-group" key={group.category}>
+                  <h3>{group.category}</h3>
+                  <div className="resume-skills">
+                    {group.items.map((skill) => (
+                      <span key={skill}>{skill}</span>
+                    ))}
+                  </div>
+                </div>
               ))}
             </div>
           </section>
 
-          {/* Featured projects */}
-          <section className="resume-section">
-  <h2>Featured Projects</h2>
+          <section id="resume-projects" className="resume-section">
+            <h2>Projects</h2>
 
-  {projects.slice(0, 3).map((project) => (
-    <div className="resume-project" key={project.id}>
-      <div
-        className="resume-project-icon"
-        aria-hidden="true"
-      >
-        📁
-      </div>
+            {projects.slice(0, 3).map((project) => (
+              <div className="resume-project" key={project.id}>
+                <div className="resume-project-icon" aria-hidden="true">
+                  <XpIcon
+                    name={
+                      project.id === "smartstock"
+                        ? "smartstock"
+                        : project.id === "topicora"
+                          ? "topicora"
+                          : "computer"
+                    }
+                    size={28}
+                  />
+                </div>
 
-      <div>
-        <h3>{project.title}</h3>
+                <div>
+                  <h3>{project.title}</h3>
 
-        <p>{project.description}</p>
-      </div>
-    </div>
-  ))}
-</section>
+                  <p>{project.description}</p>
+                </div>
+              </div>
+            ))}
+          </section>
 
-          {/* Career objective */}
           <section className="resume-section">
             <h2>Career Objective</h2>
 
             <p>
-              To gain practical software-development experience,
-              contribute to useful projects and grow into a skilled
-              developer with strong programming, database and
-              problem-solving knowledge.
+              To contribute as a software engineer across full-stack web
+              applications and data/ML systems, delivering reliable, well-tested
+              software in collaborative engineering teams.
             </p>
           </section>
         </article>

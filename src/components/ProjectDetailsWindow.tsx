@@ -1,63 +1,75 @@
 "use client";
 
+import { useRef } from "react";
 import type { PortfolioProject } from "@/data/projects";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { WindowPosition } from "@/types/window";
+import XpIcon, { type XpIconName } from "@/components/XpIcons";
 
 type ProjectDetailsWindowProps = {
   project: PortfolioProject;
   isActive: boolean;
   isMaximized: boolean;
+  zIndex?: number;
   onFocus: () => void;
   onClose: () => void;
+  onBackToProjects: () => void;
+  onOpenSearch: () => void;
   onMinimize: () => void;
   onMaximize: () => void;
   position: WindowPosition | null;
-  onTitleBarPointerDown: (
-    event: ReactPointerEvent<HTMLElement>,
-  ) => void;
+  onTitleBarPointerDown: (event: ReactPointerEvent<HTMLElement>) => void;
 };
+
+function getProjectIconName(projectId: string): XpIconName {
+  if (projectId === "smartstock") return "smartstock";
+  if (projectId === "topicora") return "topicora";
+  return "computer";
+}
 
 export default function ProjectDetailsWindow({
   project,
   isActive,
   isMaximized,
+  zIndex,
   onFocus,
   onClose,
+  onBackToProjects,
+  onOpenSearch,
   onMinimize,
   onMaximize,
   position,
   onTitleBarPointerDown,
 }: ProjectDetailsWindowProps) {
+  const contentRef = useRef<HTMLDivElement>(null);
+  const iconName = getProjectIconName(project.id);
+
+  function scrollToTop() {
+    contentRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   return (
     <section
       className={`xp-window project-details-window ${
         isActive ? "active-window" : ""
       } ${isMaximized ? "maximized-window" : ""}`}
-      style={
-        position && !isMaximized
+      style={{
+        ...(position && !isMaximized
           ? {
               left: `${position.x}px`,
               top: `${position.y}px`,
               transform: "none",
             }
-          : undefined
-      }
+          : {}),
+        ...(zIndex !== undefined ? { zIndex } : {}),
+      }}
       onMouseDown={onFocus}
     >
-      {/* =====================================
-          TITLE BAR
-      ====================================== */}
-
-      <header
-        className="xp-title-bar"
-        onPointerDown={onTitleBarPointerDown}
-      >
+      <header className="xp-title-bar" onPointerDown={onTitleBarPointerDown}>
         <div className="xp-title">
           <span className="title-icon" aria-hidden="true">
-            📁
+            <XpIcon name={iconName} size={17} />
           </span>
-
           {project.title}
         </div>
 
@@ -73,9 +85,7 @@ export default function ProjectDetailsWindow({
           <button
             type="button"
             aria-label={
-              isMaximized
-                ? "Restore project window"
-                : "Maximize project window"
+              isMaximized ? "Restore project window" : "Maximize project window"
             }
             onClick={onMaximize}
           >
@@ -93,10 +103,6 @@ export default function ProjectDetailsWindow({
         </div>
       </header>
 
-      {/* =====================================
-          MENU
-      ====================================== */}
-
       <div className="window-menu">
         <span>File</span>
         <span>Edit</span>
@@ -105,46 +111,37 @@ export default function ProjectDetailsWindow({
         <span>Help</span>
       </div>
 
-      {/* =====================================
-          TOOLBAR
-      ====================================== */}
-
       <div className="project-details-toolbar">
-        <button type="button" onClick={onClose}>
+        <button type="button" onClick={onBackToProjects}>
           ← Back to Projects
         </button>
 
-        <button type="button">🔍 Search</button>
+        <button type="button" onClick={onOpenSearch}>
+          <XpIcon name="search" size={14} /> Search
+        </button>
 
-        <button type="button">📁 Folders</button>
+        <button type="button" onClick={onBackToProjects}>
+          <XpIcon name="folder" size={14} /> Folders
+        </button>
       </div>
-
-      {/* =====================================
-          ADDRESS BAR
-      ====================================== */}
 
       <div className="address-bar">
         <span>Address</span>
 
         <div className="address-input">
-          <span aria-hidden="true">📁</span>
+          <XpIcon name={iconName} size={14} />
           C:\Kabir\Portfolio\Projects\{project.title}
         </div>
 
-        <button type="button">Go</button>
+        <button type="button" onClick={scrollToTop}>
+          Go
+        </button>
       </div>
 
-      <div className="project-details-content">
-        {/* =====================================
-            SIDEBAR
-        ====================================== */}
-
+      <div ref={contentRef} className="project-details-content">
         <aside className="project-details-sidebar">
-          <div
-            className="project-details-folder"
-            aria-hidden="true"
-          >
-            📁
+          <div className="project-details-folder" aria-hidden="true">
+            <XpIcon name={iconName} size={64} />
           </div>
 
           <h2>{project.title}</h2>
@@ -160,9 +157,7 @@ export default function ProjectDetailsWindow({
 
             <div className="project-sidebar-technologies">
               {project.technologies.map((technology) => (
-                <span key={technology}>
-                  {technology}
-                </span>
+                <span key={technology}>{technology}</span>
               ))}
             </div>
           </div>
@@ -171,24 +166,16 @@ export default function ProjectDetailsWindow({
             <h3>Project Links</h3>
 
             {project.githubUrl ? (
-              <a
-                href={project.githubUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
-                View GitHub Repository
+              <a href={project.githubUrl} target="_blank" rel="noreferrer">
+                View GitHub Repository ↗
               </a>
             ) : (
               <p>Repository not publicly available yet.</p>
             )}
 
             {project.demoUrl ? (
-              <a
-                href={project.demoUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open Live Demo
+              <a href={project.demoUrl} target="_blank" rel="noreferrer">
+                Open Live Demo ↗
               </a>
             ) : (
               <p>Public demo not available yet.</p>
@@ -196,22 +183,14 @@ export default function ProjectDetailsWindow({
           </div>
         </aside>
 
-        {/* =====================================
-            MAIN PROJECT INFORMATION
-        ====================================== */}
-
         <article className="project-details-main">
           <header className="project-details-heading">
-            <p>Project Case Study</p>
+            <p>Project Case Study • {project.category}</p>
 
             <h1>{project.title}</h1>
 
             <p>{project.description}</p>
           </header>
-
-          {/* =====================================
-              PROBLEM / GOAL
-          ====================================== */}
 
           {project.problem && (
             <section className="project-details-section">
@@ -221,19 +200,11 @@ export default function ProjectDetailsWindow({
             </section>
           )}
 
-          {/* =====================================
-              PROJECT OVERVIEW
-          ====================================== */}
-
           <section className="project-details-section">
             <h2>What I Built</h2>
 
             <p>{project.overview}</p>
           </section>
-
-          {/* =====================================
-              TECHNICAL DECISIONS
-          ====================================== */}
 
           {project.technicalDecisions &&
             project.technicalDecisions.length > 0 && (
@@ -241,60 +212,38 @@ export default function ProjectDetailsWindow({
                 <h2>Technical Decisions</h2>
 
                 <ul>
-                  {project.technicalDecisions.map(
-                    (decision) => (
-                      <li key={decision}>
-                        {decision}
-                      </li>
-                    ),
-                  )}
+                  {project.technicalDecisions.map((decision) => (
+                    <li key={decision}>{decision}</li>
+                  ))}
                 </ul>
               </section>
             )}
-
-          {/* =====================================
-              MAIN FEATURES
-          ====================================== */}
 
           <section className="project-details-section">
             <h2>Key Features</h2>
 
             <ul>
               {project.features.map((feature) => (
-                <li key={feature}>
-                  {feature}
-                </li>
+                <li key={feature}>{feature}</li>
               ))}
             </ul>
           </section>
 
-          {/* =====================================
-              RESULTS
-          ====================================== */}
+          {project.results && project.results.length > 0 && (
+            <section className="project-details-section project-results-section">
+              <h2>Results &amp; Proof</h2>
 
-          {project.results &&
-            project.results.length > 0 && (
-              <section className="project-details-section project-results-section">
-                <h2>Results & Proof</h2>
+              <div className="project-results-grid">
+                {project.results.map((result) => (
+                  <div className="project-result-card" key={result}>
+                    <span aria-hidden="true">✓</span>
 
-                <div className="project-results-grid">
-                  {project.results.map((result) => (
-                    <div
-                      className="project-result-card"
-                      key={result}
-                    >
-                      <span aria-hidden="true">✓</span>
-
-                      <p>{result}</p>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
-
-          {/* =====================================
-              MY CONTRIBUTION
-          ====================================== */}
+                    <p>{result}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           <section className="project-details-section">
             <h2>My Contribution</h2>
@@ -302,41 +251,25 @@ export default function ProjectDetailsWindow({
             <p>{project.contribution}</p>
           </section>
 
-          {/* =====================================
-              CHALLENGES
-          ====================================== */}
-
           <section className="project-details-section">
             <h2>Engineering Challenges</h2>
 
             <ul>
               {project.challenges.map((challenge) => (
-                <li key={challenge}>
-                  {challenge}
-                </li>
+                <li key={challenge}>{challenge}</li>
               ))}
             </ul>
           </section>
-
-          {/* =====================================
-              LESSONS
-          ====================================== */}
 
           <section className="project-details-section">
             <h2>What I Learned</h2>
 
             <ul>
               {project.lessons.map((lesson) => (
-                <li key={lesson}>
-                  {lesson}
-                </li>
+                <li key={lesson}>{lesson}</li>
               ))}
             </ul>
           </section>
-
-          {/* =====================================
-              PROJECT LINKS
-          ====================================== */}
 
           <div className="project-details-actions">
             {project.githubUrl ? (
@@ -346,14 +279,10 @@ export default function ProjectDetailsWindow({
                 rel="noreferrer"
                 className="xp-button project-action-link"
               >
-                View on GitHub
+                View on GitHub ↗
               </a>
             ) : (
-              <button
-                type="button"
-                className="xp-button"
-                disabled
-              >
+              <button type="button" className="xp-button" disabled>
                 Repository Not Public Yet
               </button>
             )}
@@ -365,24 +294,16 @@ export default function ProjectDetailsWindow({
                 rel="noreferrer"
                 className="xp-button project-action-link"
               >
-                Open Live Demo
+                Open Live Demo ↗
               </a>
             ) : (
-              <button
-                type="button"
-                className="xp-button"
-                disabled
-              >
+              <button type="button" className="xp-button" disabled>
                 Public Demo Not Available
               </button>
             )}
           </div>
         </article>
       </div>
-
-      {/* =====================================
-          STATUS BAR
-      ====================================== */}
 
       <footer className="window-status-bar">
         <span>{project.title}</span>

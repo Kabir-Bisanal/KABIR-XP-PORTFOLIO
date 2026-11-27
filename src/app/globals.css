@@ -119,7 +119,7 @@ button {
 
 .boot-screen-starting {
   pointer-events: none;
-  animation: boot-screen-exit 550ms ease-in 1350ms forwards;
+  animation: boot-screen-exit 550ms ease-in 950ms forwards;
 }
 
 .desktop-hidden {
@@ -127,7 +127,7 @@ button {
 }
 
 .desktop-entering {
-  animation: desktop-boot-entry 550ms ease-out 1350ms both;
+  animation: desktop-boot-entry 550ms ease-out 950ms both;
 }
 
 .desktop-ready {
@@ -333,6 +333,17 @@ button {
   text-shadow: 1px 1px #0a2b75;
 }
 
+.xp-window:not(.active-window) .xp-title-bar {
+  background: linear-gradient(
+    to bottom,
+    #8db5eb 0%,
+    #6c96d8 15%,
+    #5c84c8 75%,
+    #4c72b5 100%
+  );
+  text-shadow: 1px 1px #39558a;
+}
+
 .xp-title {
   display: flex;
   align-items: center;
@@ -344,7 +355,9 @@ button {
 }
 
 .title-icon {
-  font-size: 17px;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
 }
 
 .window-controls {
@@ -1700,6 +1713,7 @@ button {
 }
 
 .contact-detail strong {
+  display: block;
   color: #333;
   font-size: 11px;
 }
@@ -2699,7 +2713,8 @@ button {
   .about-window,
   .resume-window,
   .contact-window,
-  .project-details-window {
+  .project-details-window,
+  .terminal-window {
     width: calc(100% - 60px);
   }
 }
@@ -2718,7 +2733,8 @@ button {
   .about-window,
   .resume-window,
   .contact-window,
-  .project-details-window {
+  .project-details-window,
+  .terminal-window {
     top: 44px !important;
     left: 12px !important;
     width: calc(100% - 24px) !important;
@@ -2803,7 +2819,8 @@ button {
   .about-window,
   .resume-window,
   .contact-window,
-  .project-details-window {
+  .project-details-window,
+  .terminal-window {
     top: 42px !important;
     left: 7px !important;
     width: calc(100% - 14px) !important;
@@ -2990,64 +3007,64 @@ button {
    WELCOME WINDOW
    ======================================= */
 
-.window-content {
-  display: flex;
-  min-height: 0;
-  max-height: calc(100dvh - 135px);
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 18px;
-  overflow-y: auto;
-}
+  .window-content {
+    display: flex;
+    min-height: 0;
+    max-height: calc(100dvh - 135px);
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 18px;
+    overflow-y: auto;
+  }
 
-.profile-placeholder {
-  width: 85px;
-  height: 95px;
-  font-size: 27px;
-  border-width: 5px;
-}
+  .profile-placeholder {
+    width: 85px;
+    height: 95px;
+    font-size: 27px;
+    border-width: 5px;
+  }
 
-.profile-picture-frame {
-  width: 85px;
-  height: 95px;
-  padding: 4px;
-}
+  .profile-picture-frame {
+    width: 85px;
+    height: 95px;
+    padding: 4px;
+  }
 
-.welcome-information {
-  width: 100%;
-  max-width: none;
-}
+  .welcome-information {
+    width: 100%;
+    max-width: none;
+  }
 
-.welcome-information h1 {
-  font-size: 27px;
-}
+  .welcome-information h1 {
+    font-size: 27px;
+  }
 
-.welcome-information h2 {
-  font-size: 14px;
-}
+  .welcome-information h2 {
+    font-size: 14px;
+  }
 
-.welcome-information p {
-  font-size: 12px;
-  line-height: 1.55;
-}
+  .welcome-information p {
+    font-size: 12px;
+    line-height: 1.55;
+  }
 
-.welcome-highlights {
-  grid-template-columns: 1fr;
-}
+  .welcome-highlights {
+    grid-template-columns: 1fr;
+  }
 
-.welcome-highlight {
-  min-height: 0;
-}
+  .welcome-highlight {
+    min-height: 0;
+  }
 
-.welcome-actions {
-  gap: 7px;
-  margin-top: 15px;
-}
+  .welcome-actions {
+    gap: 7px;
+    margin-top: 15px;
+  }
 
-.welcome-actions .xp-button {
-  min-width: 120px;
-}
+  .welcome-actions .xp-button {
+    min-width: 120px;
+  }
 
   /* =======================================
      PROJECTS
@@ -3151,21 +3168,21 @@ button {
     gap: 0;
   }
 
- /* =======================================
+  /* =======================================
    PROJECT DETAILS
    ======================================= */
 
-.project-details-main {
-  padding: 18px 14px 30px;
-}
+  .project-details-main {
+    padding: 18px 14px 30px;
+  }
 
-.project-details-heading h1 {
-  font-size: 24px;
-}
+  .project-details-heading h1 {
+    font-size: 24px;
+  }
 
-.project-results-grid {
-  grid-template-columns: 1fr;
-}
+  .project-results-grid {
+    grid-template-columns: 1fr;
+  }
 
   /* =======================================
      STATUS BAR
@@ -3221,11 +3238,10 @@ button {
     gap: 0;
     margin-left: 2px;
     padding: 0 4px;
-    font-size: 0;
   }
 
-  .active-task span {
-    font-size: 16px;
+  .active-task .task-label {
+    display: none;
   }
 
   .system-tray {
@@ -3391,17 +3407,16 @@ button {
     width: 20px;
     height: 20px;
     cursor: nwse-resize;
-    background:
-      linear-gradient(
-        135deg,
-        transparent 0 45%,
-        #777 46% 51%,
-        transparent 52% 61%,
-        #777 62% 67%,
-        transparent 68% 77%,
-        #777 78% 83%,
-        transparent 84% 100%
-      );
+    background: linear-gradient(
+      135deg,
+      transparent 0 45%,
+      #777 46% 51%,
+      transparent 52% 61%,
+      #777 62% 67%,
+      transparent 68% 77%,
+      #777 78% 83%,
+      transparent 84% 100%
+    );
   }
 
   /*
@@ -3412,9 +3427,7 @@ button {
     become scrollable instead of overflowing.
   */
 
-  .xp-window.user-resized-window:not(
-      .maximized-window
-    ) {
+  .xp-window.user-resized-window:not(.maximized-window) {
     display: flex;
     flex-direction: column;
     max-height: none !important;
@@ -3425,24 +3438,17 @@ button {
     should not shrink during resizing.
   */
 
-  .user-resized-window:not(.maximized-window)
-    > .xp-title-bar,
-  .user-resized-window:not(.maximized-window)
-    > .window-menu,
-  .user-resized-window:not(.maximized-window)
-    > .projects-toolbar,
-  .user-resized-window:not(.maximized-window)
-    > .about-toolbar,
-  .user-resized-window:not(.maximized-window)
-    > .resume-toolbar,
-  .user-resized-window:not(.maximized-window)
-    > .contact-toolbar,
-  .user-resized-window:not(.maximized-window)
-    > .project-details-toolbar,
-  .user-resized-window:not(.maximized-window)
-    > .address-bar,
-  .user-resized-window:not(.maximized-window)
-    > .window-status-bar {
+  .user-resized-window:not(.maximized-window) > .xp-title-bar,
+  .user-resized-window:not(.maximized-window) > .window-menu,
+  .user-resized-window:not(.maximized-window) > .projects-toolbar,
+  .user-resized-window:not(.maximized-window) > .about-toolbar,
+  .user-resized-window:not(.maximized-window) > .resume-toolbar,
+  .user-resized-window:not(.maximized-window) > .contact-toolbar,
+  .user-resized-window:not(.maximized-window) > .project-details-toolbar,
+  .user-resized-window:not(.maximized-window) > .terminal-quick-bar,
+  .user-resized-window:not(.maximized-window) > .projects-search-bar,
+  .user-resized-window:not(.maximized-window) > .address-bar,
+  .user-resized-window:not(.maximized-window) > .window-status-bar {
     flex-shrink: 0;
   }
 
@@ -3454,18 +3460,13 @@ button {
     If the content does not fit, it scrolls.
   */
 
-  .user-resized-window:not(.maximized-window)
-    .window-content,
-  .user-resized-window:not(.maximized-window)
-    .projects-content,
-  .user-resized-window:not(.maximized-window)
-    .about-content,
-  .user-resized-window:not(.maximized-window)
-    .resume-content,
-  .user-resized-window:not(.maximized-window)
-    .contact-content,
-  .user-resized-window:not(.maximized-window)
-    .project-details-content {
+  .user-resized-window:not(.maximized-window) .window-content,
+  .user-resized-window:not(.maximized-window) .projects-content,
+  .user-resized-window:not(.maximized-window) .about-content,
+  .user-resized-window:not(.maximized-window) .resume-content,
+  .user-resized-window:not(.maximized-window) .contact-content,
+  .user-resized-window:not(.maximized-window) .project-details-content,
+  .user-resized-window:not(.maximized-window) .terminal-body {
     flex: 1;
     min-height: 0;
     max-height: none !important;
@@ -3483,5 +3484,449 @@ button {
 @media (max-width: 900px) {
   .xp-window::after {
     display: none !important;
+  }
+}
+
+/* =========================================
+   ENHANCED INTERACTIVE XP CONTROLS & TERMINAL
+========================================= */
+
+.projects-toolbar button,
+.about-toolbar button,
+.resume-toolbar button,
+.contact-toolbar button,
+.project-details-toolbar button,
+.resume-toolbar-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.projects-toolbar button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.toolbar-button-active {
+  background: #e3decb !important;
+  border-color: #7f9db9 !important;
+}
+
+.address-input svg {
+  flex-shrink: 0;
+}
+
+.projects-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: #222;
+  background: #f4f2e8;
+  border-bottom: 1px solid #aca899;
+}
+
+.projects-search-bar label {
+  font-weight: bold;
+  flex-shrink: 0;
+}
+
+.projects-search-bar input {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 2px 8px;
+  font-size: 12px;
+  background: white;
+  border: 1px solid #7f9db9;
+  outline: none;
+}
+
+.projects-search-bar input:focus {
+  border-color: #215dc6;
+}
+
+.xp-button-small {
+  padding: 3px 9px;
+  font-size: 11px;
+  color: #111;
+  background: linear-gradient(to bottom, #ffffff, #ddd9c9);
+  border: 1px solid #003c74;
+  border-radius: 2px;
+}
+
+.sidebar-section a.sidebar-link {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  color: #215dc6;
+  font-size: 11px;
+  text-decoration: none;
+  background: white;
+}
+
+.sidebar-section a.sidebar-link:hover {
+  text-decoration: underline;
+}
+
+.sidebar-item-active {
+  font-weight: bold;
+  background: #eef4ff !important;
+}
+
+.projects-main-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #d6d6d6;
+}
+
+.projects-main-header h2 {
+  margin: 0;
+  color: #215dc6;
+  font-size: 17px;
+  font-weight: normal;
+}
+
+.projects-category-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.category-pill {
+  padding: 3px 9px;
+  font-size: 11px;
+  color: #333;
+  background: #f5f3ea;
+  border: 1px solid #bdb8a6;
+  border-radius: 2px;
+}
+
+.category-pill:hover {
+  background: #fff7dc;
+  border-color: #e6a832;
+}
+
+.category-pill-active {
+  color: white;
+  font-weight: bold;
+  background: #215dc6;
+  border-color: #15459c;
+}
+
+.category-pill-active:hover {
+  background: #1a4fb0;
+}
+
+.project-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.project-card-header h3 {
+  margin: 0;
+}
+
+.project-status-pill {
+  padding: 2px 7px;
+  font-size: 10px;
+  color: #1d5d1a;
+  background: #ebf7ea;
+  border: 1px solid #9fd09b;
+  border-radius: 2px;
+}
+
+.project-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.project-quick-link {
+  padding: 4px 10px;
+  font-size: 11px;
+  color: #174f9f;
+  text-decoration: none;
+  background: #f4f8ff;
+  border: 1px solid #9db7e0;
+  border-radius: 2px;
+}
+
+.project-quick-link:hover {
+  background: #e5effe;
+  text-decoration: underline;
+}
+
+.projects-empty-state {
+  padding: 24px;
+  text-align: center;
+  background: #fafbfe;
+  border: 1px dashed #b9cceb;
+}
+
+.projects-empty-state p {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: #444;
+}
+
+.about-certification-line {
+  margin-top: 8px !important;
+  padding-top: 8px;
+  border-top: 1px dashed #c8d6ee;
+}
+
+.about-interest svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.about-skill-groups,
+.resume-skill-groups {
+  display: grid;
+  gap: 12px;
+}
+
+.about-skill-group h3,
+.resume-skill-group h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: #35599a;
+}
+
+.resume-navigation-item {
+  width: 100%;
+  text-align: left;
+  background: white;
+  border: 0;
+  border-bottom: 1px solid #eeeeee;
+}
+
+.resume-navigation-item:hover {
+  background: #eef4ff;
+  text-decoration: underline;
+}
+
+.resume-contact-row span,
+.resume-contact-row a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.resume-extra-line {
+  margin-top: 8px !important;
+  font-size: 11px;
+  color: #444;
+}
+
+.contact-detail svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.contact-email-stack {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.contact-copy-chip {
+  padding: 2px 6px;
+  font-size: 10px;
+  color: #111;
+  background: linear-gradient(to bottom, #ffffff, #ddd9c9);
+  border: 1px solid #7f9db9;
+  border-radius: 2px;
+}
+
+.contact-copy-chip:hover {
+  background: #fff4d1;
+}
+
+.contact-status-message svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+button.all-programs {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid #d3d3d3;
+}
+
+button.all-programs:hover {
+  color: white;
+  background: #316ac5;
+}
+
+button.all-programs:hover span:last-child {
+  color: white;
+}
+
+.start-menu-footer button.start-footer-action {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tray-volume-button {
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 2px;
+}
+
+.tray-volume-button:hover,
+.tray-volume-button:focus-visible {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.45);
+  outline: none;
+}
+
+.active-task .task-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.active-task .task-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* =========================================
+   COMMAND PROMPT TERMINAL WINDOW
+========================================= */
+
+.terminal-window {
+  position: absolute;
+  top: 9%;
+  left: 50%;
+  z-index: 8;
+  width: min(740px, calc(100% - 140px));
+  max-height: calc(100dvh - 100px);
+  transform: translateX(-50%);
+}
+
+.terminal-quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  font-size: 11px;
+  color: #333;
+  background: #ece9d8;
+  border-bottom: 1px solid #aca899;
+}
+
+.terminal-quick-bar span {
+  font-weight: bold;
+  margin-right: 2px;
+}
+
+.terminal-quick-bar button {
+  padding: 2px 7px;
+  font-size: 11px;
+  font-family: Consolas, "Lucida Console", monospace;
+  color: #111;
+  background: linear-gradient(to bottom, #ffffff, #ddd9c9);
+  border: 1px solid #7f9db9;
+  border-radius: 2px;
+}
+
+.terminal-quick-bar button:hover {
+  background: #fff6d9;
+  border-color: #d99b26;
+}
+
+.terminal-body {
+  min-height: 300px;
+  max-height: calc(100dvh - 230px);
+  padding: 14px;
+  overflow-y: auto;
+  color: #d8d8d8;
+  font-family: Consolas, "Lucida Console", "Courier New", monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  background: #0c0c0c;
+  border-right: 2px solid #716f64;
+  border-left: 2px solid #716f64;
+  cursor: text;
+}
+
+.terminal-entry {
+  margin-bottom: 10px;
+}
+
+.terminal-prompt-line {
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.terminal-path {
+  color: #63e26b;
+  font-weight: bold;
+  flex-shrink: 0;
+}
+
+.terminal-output-line {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.terminal-input-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.terminal-input-form input {
+  flex: 1;
+  min-width: 0;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: inherit;
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+
+.terminal-window.maximized-window .terminal-body {
+  height: calc(100dvh - 150px);
+  max-height: calc(100dvh - 150px);
+}
+
+@media (max-width: 700px) {
+  .terminal-body {
+    max-height: calc(100dvh - 185px);
+    padding: 10px;
+    font-size: 12px;
+  }
+
+  .terminal-quick-bar {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+
+  .terminal-quick-bar button {
+    flex-shrink: 0;
   }
 }

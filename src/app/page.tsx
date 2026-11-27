@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-
 import type {
   MouseEvent as ReactMouseEvent,
   PointerEvent as ReactPointerEvent,
@@ -16,22 +15,14 @@ import ProjectsWindow from "@/components/ProjectsWindow";
 import StartMenu from "@/components/StartMenu";
 import Taskbar from "@/components/Taskbar";
 import ProjectDetailsWindow from "@/components/ProjectDetailsWindow";
+import TerminalWindow, {
+  type TerminalTarget,
+} from "@/components/TerminalWindow";
+import DesktopIcons, { type DesktopIconId } from "@/components/DesktopIcons";
 
-import DesktopIcons, {
-  type DesktopIconId,
-} from "@/components/DesktopIcons";
-
-import {
-  projects,
-  type PortfolioProject,
-} from "@/data/projects";
-
+import { projects, type PortfolioProject } from "@/data/projects";
 import { profile } from "@/data/profile";
-
-import type {
-  WindowPosition,
-  WindowSize,
-} from "@/types/window";
+import type { WindowPosition, WindowSize } from "@/types/window";
 
 type WindowName =
   | "welcome"
@@ -39,62 +30,94 @@ type WindowName =
   | "projects"
   | "resume"
   | "contact"
-  | "projectDetails";
+  | "projectDetails"
+  | "terminal";
 
 type DesktopBootState = "hidden" | "entering" | "ready";
 
-const MIN_VISIBLE_WINDOW_WIDTH = 120;
-
-const TASKBAR_HEIGHT = 42;
-
-const TITLE_BAR_HEIGHT = 34;
-
-const RESIZE_BREAKPOINT = 900;
-
-const RESIZE_HANDLE_SIZE = 22;
-
-const minimumWindowSizes: Record<
-  WindowName,
-  WindowSize
-> = {
-  welcome: {
-    width: 440,
-    height: 320,
-  },
-
-  about: {
-    width: 560,
-    height: 400,
-  },
-
-  projects: {
-    width: 560,
-    height: 400,
-  },
-
-  resume: {
-    width: 600,
-    height: 420,
-  },
-
-  contact: {
-    width: 560,
-    height: 420,
-  },
-
-  projectDetails: {
-    width: 600,
-    height: 420,
-  },
+type WindowMetaState = {
+  open: boolean;
+  minimized: boolean;
+  maximized: boolean;
+  position: WindowPosition | null;
+  size: WindowSize | null;
 };
 
-/*
-  Reapplies a manually resized size whenever React renders
-  the window again.
+const MIN_VISIBLE_WINDOW_WIDTH = 120;
+const TASKBAR_HEIGHT = 42;
+const TITLE_BAR_HEIGHT = 34;
+const RESIZE_BREAKPOINT = 900;
+const MOBILE_DRAG_BREAKPOINT = 700;
+const RESIZE_HANDLE_SIZE = 22;
 
-  This is especially important after minimizing/restoring
-  a window because minimized windows are temporarily removed
-  from the DOM.
+const WINDOW_SELECTORS: Record<WindowName, string> = {
+  welcome: ".welcome-window",
+  about: ".about-window",
+  projects: ".projects-window",
+  resume: ".resume-window",
+  contact: ".contact-window",
+  projectDetails: ".project-details-window",
+  terminal: ".terminal-window",
+};
+
+const MINIMUM_WINDOW_SIZES: Record<WindowName, WindowSize> = {
+  welcome: { width: 440, height: 320 },
+  about: { width: 560, height: 400 },
+  projects: { width: 560, height: 400 },
+  resume: { width: 600, height: 420 },
+  contact: { width: 560, height: 420 },
+  projectDetails: { width: 600, height: 420 },
+  terminal: { width: 460, height: 300 },
+};
+
+function createInitialWindowState(open = false): WindowMetaState {
+  return {
+    open,
+    minimized: false,
+    maximized: false,
+    position: null,
+    size: null,
+  };
+}
+
+const INITIAL_WINDOWS: Record<WindowName, WindowMetaState> = {
+  welcome: createInitialWindowState(true),
+  about: createInitialWindowState(false),
+  projects: createInitialWindowState(false),
+  resume: createInitialWindowState(false),
+  contact: createInitialWindowState(false),
+  projectDetails: createInitialWindowState(false),
+  terminal: createInitialWindowState(false),
+};
+
+const INITIAL_WINDOW_ORDER: WindowName[] = [
+  "about",
+  "projects",
+  "resume",
+  "contact",
+  "projectDetails",
+  "terminal",
+  "welcome",
+];
+
+function getWindowNameFromElement(
+  windowElement: HTMLElement,
+): WindowName | null {
+  for (const [name, selector] of Object.entries(WINDOW_SELECTORS) as [
+    WindowName,
+    string,
+  ][]) {
+    if (windowElement.classList.contains(selector.slice(1))) {
+      return name;
+    }
+  }
+
+  return null;
+}
+
+/*
+  Reapplies a manually resized size whenever React renders the window again,
+  preserving custom sizes across minimize/restore cycles.
 */
 function useApplyWindowSize(
   selector: string,
@@ -106,29 +129,20 @@ function useApplyWindowSize(
       return;
     }
 
-    const windowElement =
-      document.querySelector<HTMLElement>(selector);
-
+    const windowElement = document.querySelector<HTMLElement>(selector);
     if (!windowElement) {
       return;
     }
 
     if (!size) {
-      windowElement.classList.remove(
-        "user-resized-window",
-      );
-
+      windowElement.classList.remove("user-resized-window");
       windowElement.style.removeProperty("width");
       windowElement.style.removeProperty("height");
       windowElement.style.removeProperty("max-height");
-
       return;
     }
 
-    windowElement.classList.add(
-      "user-resized-window",
-    );
-
+    windowElement.classList.add("user-resized-window");
     windowElement.style.width = `${size.width}px`;
     windowElement.style.height = `${size.height}px`;
     windowElement.style.maxHeight = "none";
@@ -136,145 +150,42 @@ function useApplyWindowSize(
 }
 
 export default function Home() {
-  /* =========================================
-     WELCOME WINDOW STATE
-  ========================================= */
-
-  const [welcomeOpen, setWelcomeOpen] =
-    useState(true);
-
-  const [welcomeMinimized, setWelcomeMinimized] =
-    useState(false);
-
-  const [welcomeMaximized, setWelcomeMaximized] =
-    useState(false);
-
-  const [welcomePosition, setWelcomePosition] =
-    useState<WindowPosition | null>(null);
-
-  const [welcomeSize, setWelcomeSize] =
-    useState<WindowSize | null>(null);
-
-  /* =========================================
-     ABOUT WINDOW STATE
-  ========================================= */
-
-  const [aboutOpen, setAboutOpen] =
-    useState(false);
-
-  const [aboutMinimized, setAboutMinimized] =
-    useState(false);
-
-  const [aboutMaximized, setAboutMaximized] =
-    useState(false);
-
-  const [aboutPosition, setAboutPosition] =
-    useState<WindowPosition | null>(null);
-
-  const [aboutSize, setAboutSize] =
-    useState<WindowSize | null>(null);
-
-  /* =========================================
-     PROJECTS WINDOW STATE
-  ========================================= */
-
-  const [projectsOpen, setProjectsOpen] =
-    useState(false);
-
-  const [projectsMinimized, setProjectsMinimized] =
-    useState(false);
-
-  const [projectsMaximized, setProjectsMaximized] =
-    useState(false);
-
-  const [projectsPosition, setProjectsPosition] =
-    useState<WindowPosition | null>(null);
-
-  const [projectsSize, setProjectsSize] =
-    useState<WindowSize | null>(null);
-
-  /* =========================================
-     RESUME WINDOW STATE
-  ========================================= */
-
-  const [resumeOpen, setResumeOpen] =
-    useState(false);
-
-  const [resumeMinimized, setResumeMinimized] =
-    useState(false);
-
-  const [resumeMaximized, setResumeMaximized] =
-    useState(false);
-
-  const [resumePosition, setResumePosition] =
-    useState<WindowPosition | null>(null);
-
-  const [resumeSize, setResumeSize] =
-    useState<WindowSize | null>(null);
-
-  /* =========================================
-     CONTACT WINDOW STATE
-  ========================================= */
-
-  const [contactOpen, setContactOpen] =
-    useState(false);
-
-  const [contactMinimized, setContactMinimized] =
-    useState(false);
-
-  const [contactMaximized, setContactMaximized] =
-    useState(false);
-
-  const [contactPosition, setContactPosition] =
-    useState<WindowPosition | null>(null);
-
-  const [contactSize, setContactSize] =
-    useState<WindowSize | null>(null);
-
-  /* =========================================
-     PROJECT DETAILS STATE
-  ========================================= */
-
+  const [windows, setWindows] =
+    useState<Record<WindowName, WindowMetaState>>(INITIAL_WINDOWS);
+  const [windowOrder, setWindowOrder] =
+    useState<WindowName[]>(INITIAL_WINDOW_ORDER);
   const [selectedProject, setSelectedProject] =
     useState<PortfolioProject | null>(null);
 
-  const [
-    projectDetailsMinimized,
-    setProjectDetailsMinimized,
-  ] = useState(false);
-
-  const [
-    projectDetailsMaximized,
-    setProjectDetailsMaximized,
-  ] = useState(false);
-
-  const [
-    projectDetailsPosition,
-    setProjectDetailsPosition,
-  ] = useState<WindowPosition | null>(null);
-
-  const [
-    projectDetailsSize,
-    setProjectDetailsSize,
-  ] = useState<WindowSize | null>(null);
-
-  /* =========================================
-     DESKTOP / START MENU STATE
-  ========================================= */
-
   const [desktopBootState, setDesktopBootState] =
     useState<DesktopBootState>("hidden");
+  const [replayCount, setReplayCount] = useState(0);
+  const [soundMuted, setSoundMuted] = useState(false);
 
-  const [startMenuOpen, setStartMenuOpen] =
-    useState(false);
+  const [startMenuOpen, setStartMenuOpen] = useState(false);
+  const [selectedDesktopIcon, setSelectedDesktopIcon] =
+    useState<DesktopIconId | null>(null);
+  const [projectsSearchOpen, setProjectsSearchOpen] = useState(false);
 
-  const [
-    selectedDesktopIcon,
-    setSelectedDesktopIcon,
-  ] = useState<DesktopIconId | null>(null);
+  const activeWindow = windowOrder[windowOrder.length - 1];
 
-  const [activeWindow, setActiveWindow] =
-    useState<WindowName>("welcome");
+  const getZIndex = useCallback(
+    (name: WindowName) => {
+      const index = windowOrder.indexOf(name);
+      return 6 + (index === -1 ? 0 : index);
+    },
+    [windowOrder],
+  );
+
+  const bringToFront = useCallback((name: WindowName) => {
+    setStartMenuOpen(false);
+    setWindowOrder((prev) => {
+      if (prev[prev.length - 1] === name) {
+        return prev;
+      }
+      return [...prev.filter((item) => item !== name), name];
+    });
+  }, []);
 
   const startDesktopBoot = useCallback(() => {
     setDesktopBootState("entering");
@@ -284,151 +195,183 @@ export default function Home() {
     setDesktopBootState("ready");
   }, []);
 
+  function replayBootScreen() {
+    setStartMenuOpen(false);
+    try {
+      sessionStorage.removeItem("xpBootPlayed");
+    } catch {
+      /* Ignore storage restrictions */
+    }
+    setDesktopBootState("hidden");
+    setReplayCount((prev) => prev + 1);
+  }
+
+  useEffect(() => {
+    function handleGlobalKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setStartMenuOpen(false);
+        setSelectedDesktopIcon(null);
+      }
+    }
+
+    window.addEventListener("keydown", handleGlobalKeyDown);
+    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
+  }, []);
+
   /* =========================================
      REAPPLY CUSTOM WINDOW SIZES
   ========================================= */
 
   useApplyWindowSize(
-    ".welcome-window",
-    welcomeSize,
-    welcomeOpen && !welcomeMinimized,
+    WINDOW_SELECTORS.welcome,
+    windows.welcome.size,
+    windows.welcome.open && !windows.welcome.minimized,
   );
-
   useApplyWindowSize(
-    ".about-window",
-    aboutSize,
-    aboutOpen && !aboutMinimized,
+    WINDOW_SELECTORS.about,
+    windows.about.size,
+    windows.about.open && !windows.about.minimized,
   );
-
   useApplyWindowSize(
-    ".projects-window",
-    projectsSize,
-    projectsOpen && !projectsMinimized,
+    WINDOW_SELECTORS.projects,
+    windows.projects.size,
+    windows.projects.open && !windows.projects.minimized,
   );
-
   useApplyWindowSize(
-    ".resume-window",
-    resumeSize,
-    resumeOpen && !resumeMinimized,
+    WINDOW_SELECTORS.resume,
+    windows.resume.size,
+    windows.resume.open && !windows.resume.minimized,
   );
-
   useApplyWindowSize(
-    ".contact-window",
-    contactSize,
-    contactOpen && !contactMinimized,
+    WINDOW_SELECTORS.contact,
+    windows.contact.size,
+    windows.contact.open && !windows.contact.minimized,
   );
-
   useApplyWindowSize(
-    ".project-details-window",
-    projectDetailsSize,
-    selectedProject !== null &&
-      !projectDetailsMinimized,
+    WINDOW_SELECTORS.projectDetails,
+    windows.projectDetails.size,
+    selectedProject !== null && !windows.projectDetails.minimized,
+  );
+  useApplyWindowSize(
+    WINDOW_SELECTORS.terminal,
+    windows.terminal.size,
+    windows.terminal.open && !windows.terminal.minimized,
   );
 
   /* =========================================
-     RESIZE HELPERS
+     SHARED WINDOW OPERATIONS
   ========================================= */
 
-  function getWindowNameFromElement(
-    windowElement: HTMLElement,
-  ): WindowName | null {
-    if (
-      windowElement.classList.contains(
-        "welcome-window",
-      )
-    ) {
-      return "welcome";
-    }
-
-    if (
-      windowElement.classList.contains(
-        "about-window",
-      )
-    ) {
-      return "about";
-    }
-
-    if (
-      windowElement.classList.contains(
-        "projects-window",
-      )
-    ) {
-      return "projects";
-    }
-
-    if (
-      windowElement.classList.contains(
-        "resume-window",
-      )
-    ) {
-      return "resume";
-    }
-
-    if (
-      windowElement.classList.contains(
-        "contact-window",
-      )
-    ) {
-      return "contact";
-    }
-
-    if (
-      windowElement.classList.contains(
-        "project-details-window",
-      )
-    ) {
-      return "projectDetails";
-    }
-
-    return null;
+  function openWindow(name: WindowName) {
+    setWindows((prev) => ({
+      ...prev,
+      [name]: {
+        ...prev[name],
+        open: true,
+        minimized: false,
+      },
+    }));
+    bringToFront(name);
   }
 
-  function saveWindowSize(
-    windowName: WindowName,
-    size: WindowSize,
-  ) {
-    if (windowName === "welcome") {
-      setWelcomeSize(size);
-      return;
-    }
+  function minimizeWindow(name: WindowName) {
+    setWindows((prev) => ({
+      ...prev,
+      [name]: {
+        ...prev[name],
+        minimized: true,
+      },
+    }));
 
-    if (windowName === "about") {
-      setAboutSize(size);
-      return;
-    }
-
-    if (windowName === "projects") {
-      setProjectsSize(size);
-      return;
-    }
-
-    if (windowName === "resume") {
-      setResumeSize(size);
-      return;
-    }
-
-    if (windowName === "contact") {
-      setContactSize(size);
-      return;
-    }
-
-    setProjectDetailsSize(size);
+    setWindowOrder((prev) => {
+      const remaining = prev.filter((item) => item !== name);
+      return [name, ...remaining];
+    });
   }
 
-  function handleWindowResizePointerDown(
+  function toggleMaximizeWindow(name: WindowName) {
+    setWindows((prev) => ({
+      ...prev,
+      [name]: {
+        ...prev[name],
+        minimized: false,
+        maximized: !prev[name].maximized,
+      },
+    }));
+    bringToFront(name);
+  }
+
+  function closeWindow(name: WindowName) {
+    setWindows((prev) => ({
+      ...prev,
+      [name]: createInitialWindowState(false),
+    }));
+
+    if (name === "projectDetails") {
+      setSelectedProject(null);
+    }
+
+    setWindowOrder((prev) => {
+      const remaining = prev.filter((item) => item !== name);
+      return [name, ...remaining];
+    });
+  }
+
+  function handleTaskbarClick(name: WindowName) {
+    const isTopAndVisible = activeWindow === name && !windows[name].minimized;
+
+    if (isTopAndVisible) {
+      minimizeWindow(name);
+    } else {
+      openWindow(name);
+    }
+  }
+
+  function openProjectDetails(project: PortfolioProject) {
+    setSelectedProject(project);
+    setWindows((prev) => ({
+      ...prev,
+      projectDetails: {
+        open: true,
+        minimized: false,
+        maximized: false,
+        position: null,
+        size: null,
+      },
+    }));
+    bringToFront("projectDetails");
+  }
+
+  function handleBackToProjects() {
+    closeWindow("projectDetails");
+    openWindow("projects");
+  }
+
+  function handleOpenProjectsSearch() {
+    openWindow("projects");
+    setProjectsSearchOpen(true);
+  }
+
+  /* =========================================
+     SHARED DRAG & RESIZE HANDLERS
+  ========================================= */
+
+  function startDraggingWindow(
+    name: WindowName,
     event: ReactPointerEvent<HTMLElement>,
   ) {
-    /*
-      Manual resizing is disabled on smaller screens.
-      Responsive CSS controls window size there.
-    */
-    if (window.innerWidth <= RESIZE_BREAKPOINT) {
+    if (
+      windows[name].maximized ||
+      window.innerWidth <= MOBILE_DRAG_BREAKPOINT
+    ) {
       return;
     }
 
-    const target = event.target as HTMLElement;
+    if ((event.target as HTMLElement).closest(".window-controls")) {
+      return;
+    }
 
-    const windowElement = target.closest(
+    const windowElement = event.currentTarget.closest(
       ".xp-window",
     ) as HTMLElement | null;
 
@@ -436,1405 +379,214 @@ export default function Home() {
       return;
     }
 
+    event.preventDefault();
+    bringToFront(name);
+
+    const windowRectangle = windowElement.getBoundingClientRect();
+    const pointerOffsetX = event.clientX - windowRectangle.left;
+    const pointerOffsetY = event.clientY - windowRectangle.top;
+
+    function handlePointerMove(moveEvent: PointerEvent) {
+      const minimumX = -(windowRectangle.width - MIN_VISIBLE_WINDOW_WIDTH);
+      const maximumX = window.innerWidth - MIN_VISIBLE_WINDOW_WIDTH;
+      const maximumY = Math.max(
+        0,
+        window.innerHeight - TASKBAR_HEIGHT - TITLE_BAR_HEIGHT,
+      );
+
+      const newX = moveEvent.clientX - pointerOffsetX;
+      const newY = moveEvent.clientY - pointerOffsetY;
+
+      setWindows((prev) => ({
+        ...prev,
+        [name]: {
+          ...prev[name],
+          position: {
+            x: Math.min(Math.max(minimumX, newX), maximumX),
+            y: Math.min(Math.max(0, newY), maximumY),
+          },
+        },
+      }));
+    }
+
+    function stopDragging() {
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", stopDragging);
+      window.removeEventListener("pointercancel", stopDragging);
+    }
+
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", stopDragging);
+    window.addEventListener("pointercancel", stopDragging);
+  }
+
+  function handleWindowResizePointerDown(
+    event: ReactPointerEvent<HTMLElement>,
+  ) {
+    if (window.innerWidth <= RESIZE_BREAKPOINT) {
+      return;
+    }
+
+    const target = event.target as HTMLElement;
+    const windowElement = target.closest(".xp-window") as HTMLElement | null;
+
     if (
-      windowElement.classList.contains(
-        "maximized-window",
-      )
+      !windowElement ||
+      windowElement.classList.contains("maximized-window")
     ) {
       return;
     }
 
-    const windowRectangle =
-      windowElement.getBoundingClientRect();
-
-    /*
-      Only begin resizing when the pointer is in the
-      bottom-right resize area.
-    */
+    const windowRectangle = windowElement.getBoundingClientRect();
     const insideRightResizeArea =
-      event.clientX >=
-      windowRectangle.right - RESIZE_HANDLE_SIZE;
-
+      event.clientX >= windowRectangle.right - RESIZE_HANDLE_SIZE;
     const insideBottomResizeArea =
-      event.clientY >=
-      windowRectangle.bottom - RESIZE_HANDLE_SIZE;
+      event.clientY >= windowRectangle.bottom - RESIZE_HANDLE_SIZE;
 
-    if (
-      !insideRightResizeArea ||
-      !insideBottomResizeArea
-    ) {
+    if (!insideRightResizeArea || !insideBottomResizeArea) {
       return;
     }
 
-   const windowName =
-  getWindowNameFromElement(windowElement);
+    const windowName = getWindowNameFromElement(windowElement);
+    if (!windowName) {
+      return;
+    }
 
-if (!windowName) {
-  return;
-}
+    const resizingWindow = windowElement;
+    const resizingWindowName = windowName;
 
-/*
-  Store the already-validated values in non-null constants.
-  TypeScript can safely use these inside the nested
-  pointer-move function.
-*/
-const resizingWindow = windowElement;
-const resizingWindowName = windowName;
+    event.preventDefault();
+    event.stopPropagation();
 
-event.preventDefault();
-event.stopPropagation();
-
-setActiveWindow(resizingWindowName);
+    bringToFront(resizingWindowName);
 
     const startingPointerX = event.clientX;
     const startingPointerY = event.clientY;
+    const startingWidth = windowRectangle.width;
+    const startingHeight = windowRectangle.height;
+    const minimumSize = MINIMUM_WINDOW_SIZES[resizingWindowName];
 
-    const startingWidth =
-      windowRectangle.width;
-
-    const startingHeight =
-      windowRectangle.height;
-
-    const minimumSize =
-      minimumWindowSizes[windowName];
-
-    const previousUserSelect =
-      document.body.style.userSelect;
-
-    const previousCursor =
-      document.body.style.cursor;
+    const previousUserSelect = document.body.style.userSelect;
+    const previousCursor = document.body.style.cursor;
 
     document.body.style.userSelect = "none";
     document.body.style.cursor = "nwse-resize";
+    resizingWindow.classList.add("user-resized-window");
 
-    windowElement.classList.add(
-      "user-resized-window",
-    );
-
-    function handlePointerMove(
-      moveEvent: PointerEvent,
-    ) {
-      const widthChange =
-        moveEvent.clientX - startingPointerX;
-
-      const heightChange =
-        moveEvent.clientY - startingPointerY;
-
+    function handlePointerMove(moveEvent: PointerEvent) {
       const requestedWidth =
-        startingWidth + widthChange;
-
+        startingWidth + (moveEvent.clientX - startingPointerX);
       const requestedHeight =
-        startingHeight + heightChange;
+        startingHeight + (moveEvent.clientY - startingPointerY);
 
-      /*
-        The available dimensions stop resizing at the
-        right side of the browser and above the taskbar.
-      */
       const availableWidth = Math.max(
         220,
-        window.innerWidth -
-          windowRectangle.left -
-          4,
+        window.innerWidth - windowRectangle.left - 4,
       );
-
       const availableHeight = Math.max(
         180,
-        window.innerHeight -
-          TASKBAR_HEIGHT -
-          windowRectangle.top -
-          4,
+        window.innerHeight - TASKBAR_HEIGHT - windowRectangle.top - 4,
       );
-
-      const effectiveMinimumWidth =
-        Math.min(
-          minimumSize.width,
-          availableWidth,
-        );
-
-      const effectiveMinimumHeight =
-        Math.min(
-          minimumSize.height,
-          availableHeight,
-        );
 
       const nextWidth = Math.min(
-        Math.max(
-          effectiveMinimumWidth,
-          requestedWidth,
-        ),
+        Math.max(Math.min(minimumSize.width, availableWidth), requestedWidth),
         availableWidth,
       );
-
       const nextHeight = Math.min(
         Math.max(
-          effectiveMinimumHeight,
+          Math.min(minimumSize.height, availableHeight),
           requestedHeight,
         ),
         availableHeight,
       );
 
-      const nextSize: WindowSize = {
-        width: nextWidth,
-        height: nextHeight,
-      };
+      resizingWindow.style.width = `${nextWidth}px`;
+      resizingWindow.style.height = `${nextHeight}px`;
+      resizingWindow.style.maxHeight = "none";
 
-      /*
-        Update the DOM immediately so resizing feels
-        smooth while also saving the value in React.
-      */
-      resizingWindow.style.width =
-  `${nextWidth}px`;
-
-resizingWindow.style.height =
-  `${nextHeight}px`;
-
-resizingWindow.style.maxHeight = "none";
-
-saveWindowSize(
-  resizingWindowName,
-  nextSize,
-);
+      setWindows((prev) => ({
+        ...prev,
+        [resizingWindowName]: {
+          ...prev[resizingWindowName],
+          size: { width: nextWidth, height: nextHeight },
+        },
+      }));
     }
 
     function stopResizing() {
-      document.body.style.userSelect =
-        previousUserSelect;
+      document.body.style.userSelect = previousUserSelect;
+      document.body.style.cursor = previousCursor;
 
-      document.body.style.cursor =
-        previousCursor;
-
-      window.removeEventListener(
-        "pointermove",
-        handlePointerMove,
-      );
-
-      window.removeEventListener(
-        "pointerup",
-        stopResizing,
-      );
-
-      window.removeEventListener(
-        "pointercancel",
-        stopResizing,
-      );
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", stopResizing);
+      window.removeEventListener("pointercancel", stopResizing);
     }
 
-    window.addEventListener(
-      "pointermove",
-      handlePointerMove,
-    );
-
-    window.addEventListener(
-      "pointerup",
-      stopResizing,
-    );
-
-    window.addEventListener(
-      "pointercancel",
-      stopResizing,
-    );
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", stopResizing);
+    window.addEventListener("pointercancel", stopResizing);
   }
 
-  /* =========================================
-     TASKBAR FUNCTIONS
-  ========================================= */
-
-  function handleWelcomeTaskbarClick() {
-    if (
-      activeWindow === "welcome" &&
-      !welcomeMinimized
-    ) {
-      minimizeWelcomeWindow();
-    } else {
-      openWelcomeWindow();
-    }
-  }
-
-  function handleAboutTaskbarClick() {
-    if (
-      activeWindow === "about" &&
-      !aboutMinimized
-    ) {
-      minimizeAboutWindow();
-    } else {
-      openAboutWindow();
-    }
-  }
-
-  function handleProjectsTaskbarClick() {
-    if (
-      activeWindow === "projects" &&
-      !projectsMinimized
-    ) {
-      minimizeProjectsWindow();
-    } else {
-      openProjectsWindow();
-    }
-  }
-
-  function handleResumeTaskbarClick() {
-    if (
-      activeWindow === "resume" &&
-      !resumeMinimized
-    ) {
-      minimizeResumeWindow();
-    } else {
-      openResumeWindow();
-    }
-  }
-
-  function handleContactTaskbarClick() {
-    if (
-      activeWindow === "contact" &&
-      !contactMinimized
-    ) {
-      minimizeContactWindow();
-    } else {
-      openContactWindow();
-    }
-  }
-
-  function handleProjectDetailsTaskbarClick() {
-    if (
-      activeWindow === "projectDetails" &&
-      !projectDetailsMinimized
-    ) {
-      minimizeProjectDetails();
-    } else {
-      restoreProjectDetails();
-    }
-  }
-
-  /* =========================================
-     START MENU
-  ========================================= */
-
-  function toggleStartMenu() {
-    setStartMenuOpen(
-      (currentValue) => !currentValue,
-    );
-  }
-
-  /* =========================================
-     SHOW DESKTOP
-  ========================================= */
-
-  function showDesktop() {
-    if (welcomeOpen) {
-      setWelcomeMinimized(true);
-    }
-
-    if (aboutOpen) {
-      setAboutMinimized(true);
-    }
-
-    if (projectsOpen) {
-      setProjectsMinimized(true);
-    }
-
-    if (resumeOpen) {
-      setResumeMinimized(true);
-    }
-
-    if (contactOpen) {
-      setContactMinimized(true);
-    }
-
-    if (selectedProject) {
-      setProjectDetailsMinimized(true);
-    }
-
-    setStartMenuOpen(false);
-    setSelectedDesktopIcon(null);
-    setActiveWindow("welcome");
-  }
-
-  /* =========================================
-     DESKTOP BACKGROUND
-  ========================================= */
-
-  function handleDesktopBackgroundClick(
+  function handleWindowTitleBarDoubleClick(
     event: ReactMouseEvent<HTMLElement>,
   ) {
+    const target = event.target as HTMLElement;
+    const titleBar = target.closest(".xp-title-bar");
+
+    if (!titleBar || target.closest(".window-controls")) {
+      return;
+    }
+
+    const windowElement = titleBar.closest(".xp-window") as HTMLElement | null;
+    if (!windowElement) {
+      return;
+    }
+
+    const windowName = getWindowNameFromElement(windowElement);
+    if (windowName) {
+      toggleMaximizeWindow(windowName);
+    }
+  }
+
+  function showDesktop() {
+    setWindows((prev) => {
+      const next = { ...prev };
+      (Object.keys(next) as WindowName[]).forEach((name) => {
+        if (next[name].open) {
+          next[name] = { ...next[name], minimized: true };
+        }
+      });
+      return next;
+    });
+    setStartMenuOpen(false);
+    setSelectedDesktopIcon(null);
+  }
+
+  function handleDesktopBackgroundClick(event: ReactMouseEvent<HTMLElement>) {
     if (event.target === event.currentTarget) {
       setSelectedDesktopIcon(null);
       setStartMenuOpen(false);
     }
   }
 
-  /* =========================================
-     WELCOME WINDOW
-  ========================================= */
-
-  function openWelcomeWindow() {
-    setWelcomeOpen(true);
-    setWelcomeMinimized(false);
-    setActiveWindow("welcome");
-    setStartMenuOpen(false);
-    setWelcomePosition(null);
-  }
-
-  function minimizeWelcomeWindow() {
-    setWelcomeMinimized(true);
-
-    if (activeWindow === "welcome") {
-      setActiveWindow("welcome");
-    }
-  }
-
-  function toggleWelcomeMaximize() {
-    setWelcomeMaximized(
-      (currentValue) => !currentValue,
-    );
-
-    setWelcomeMinimized(false);
-    setActiveWindow("welcome");
-  }
-
-  function closeWelcomeWindow() {
-    setWelcomeOpen(false);
-    setWelcomeMinimized(false);
-    setWelcomeMaximized(false);
-
-    /*
-      Closing resets custom size.
-    */
-    setWelcomeSize(null);
-  }
-
-  function startDraggingWelcome(
-    event: ReactPointerEvent<HTMLElement>,
-  ) {
+  function openTarget(target: DesktopIconId | TerminalTarget) {
     if (
-      welcomeMaximized ||
-      window.innerWidth <= 700
+      target === "welcome" ||
+      target === "about" ||
+      target === "projects" ||
+      target === "resume" ||
+      target === "contact" ||
+      target === "terminal"
     ) {
+      openWindow(target);
       return;
     }
 
-    if (
-      (event.target as HTMLElement).closest(
-        ".window-controls",
-      )
-    ) {
-      return;
-    }
-
-    const windowElement =
-      event.currentTarget.closest(
-        ".xp-window",
-      ) as HTMLElement | null;
-
-    if (!windowElement) {
-      return;
-    }
-
-    event.preventDefault();
-
-    setActiveWindow("welcome");
-
-    const windowRectangle =
-      windowElement.getBoundingClientRect();
-
-    const pointerOffsetX =
-      event.clientX - windowRectangle.left;
-
-    const pointerOffsetY =
-      event.clientY - windowRectangle.top;
-
-    function handlePointerMove(
-      moveEvent: PointerEvent,
-    ) {
-      const minimumX =
-        -(
-          windowRectangle.width -
-          MIN_VISIBLE_WINDOW_WIDTH
-        );
-
-      const maximumX =
-        window.innerWidth -
-        MIN_VISIBLE_WINDOW_WIDTH;
-
-      const maximumY = Math.max(
-        0,
-        window.innerHeight -
-          TASKBAR_HEIGHT -
-          TITLE_BAR_HEIGHT,
-      );
-
-      const newX =
-        moveEvent.clientX - pointerOffsetX;
-
-      const newY =
-        moveEvent.clientY - pointerOffsetY;
-
-      setWelcomePosition({
-        x: Math.min(
-          Math.max(minimumX, newX),
-          maximumX,
-        ),
-
-        y: Math.min(
-          Math.max(0, newY),
-          maximumY,
-        ),
-      });
-    }
-
-    function stopDragging() {
-      window.removeEventListener(
-        "pointermove",
-        handlePointerMove,
-      );
-
-      window.removeEventListener(
-        "pointerup",
-        stopDragging,
-      );
-
-      window.removeEventListener(
-        "pointercancel",
-        stopDragging,
-      );
-    }
-
-    window.addEventListener(
-      "pointermove",
-      handlePointerMove,
-    );
-
-    window.addEventListener(
-      "pointerup",
-      stopDragging,
-    );
-
-    window.addEventListener(
-      "pointercancel",
-      stopDragging,
-    );
-  }
-
-  /* =========================================
-     ABOUT WINDOW
-  ========================================= */
-
-  function openAboutWindow() {
-    setAboutOpen(true);
-    setAboutMinimized(false);
-    setActiveWindow("about");
-    setStartMenuOpen(false);
-  }
-
-  function minimizeAboutWindow() {
-    setAboutMinimized(true);
-
-    if (activeWindow === "about") {
-      setActiveWindow("welcome");
+    const matchedProject = projects.find((project) => project.id === target);
+    if (matchedProject) {
+      openProjectDetails(matchedProject);
     }
   }
-
-  function toggleAboutMaximize() {
-    setAboutMaximized(
-      (currentValue) => !currentValue,
-    );
-
-    setAboutMinimized(false);
-    setActiveWindow("about");
-  }
-
-  function closeAboutWindow() {
-    setAboutOpen(false);
-    setAboutMinimized(false);
-    setAboutMaximized(false);
-    setAboutPosition(null);
-    setAboutSize(null);
-
-    if (activeWindow === "about") {
-      setActiveWindow("welcome");
-    }
-  }
-
-  function startDraggingAbout(
-    event: ReactPointerEvent<HTMLElement>,
-  ) {
-    if (
-      aboutMaximized ||
-      window.innerWidth <= 700
-    ) {
-      return;
-    }
-
-    if (
-      (event.target as HTMLElement).closest(
-        ".window-controls",
-      )
-    ) {
-      return;
-    }
-
-    const windowElement =
-      event.currentTarget.closest(
-        ".xp-window",
-      ) as HTMLElement | null;
-
-    if (!windowElement) {
-      return;
-    }
-
-    event.preventDefault();
-
-    setActiveWindow("about");
-
-    const windowRectangle =
-      windowElement.getBoundingClientRect();
-
-    const pointerOffsetX =
-      event.clientX - windowRectangle.left;
-
-    const pointerOffsetY =
-      event.clientY - windowRectangle.top;
-
-    function handlePointerMove(
-      moveEvent: PointerEvent,
-    ) {
-      const minimumX =
-        -(
-          windowRectangle.width -
-          MIN_VISIBLE_WINDOW_WIDTH
-        );
-
-      const maximumX =
-        window.innerWidth -
-        MIN_VISIBLE_WINDOW_WIDTH;
-
-      const maximumY = Math.max(
-        0,
-        window.innerHeight -
-          TASKBAR_HEIGHT -
-          TITLE_BAR_HEIGHT,
-      );
-
-      const newX =
-        moveEvent.clientX - pointerOffsetX;
-
-      const newY =
-        moveEvent.clientY - pointerOffsetY;
-
-      setAboutPosition({
-        x: Math.min(
-          Math.max(minimumX, newX),
-          maximumX,
-        ),
-
-        y: Math.min(
-          Math.max(0, newY),
-          maximumY,
-        ),
-      });
-    }
-
-    function stopDragging() {
-      window.removeEventListener(
-        "pointermove",
-        handlePointerMove,
-      );
-
-      window.removeEventListener(
-        "pointerup",
-        stopDragging,
-      );
-
-      window.removeEventListener(
-        "pointercancel",
-        stopDragging,
-      );
-    }
-
-    window.addEventListener(
-      "pointermove",
-      handlePointerMove,
-    );
-
-    window.addEventListener(
-      "pointerup",
-      stopDragging,
-    );
-
-    window.addEventListener(
-      "pointercancel",
-      stopDragging,
-    );
-  }
-
-  /* =========================================
-     PROJECTS WINDOW
-  ========================================= */
-
-  function openProjectsWindow() {
-    setProjectsOpen(true);
-    setProjectsMinimized(false);
-    setActiveWindow("projects");
-    setStartMenuOpen(false);
-  }
-
-  function minimizeProjectsWindow() {
-    setProjectsMinimized(true);
-
-    if (activeWindow === "projects") {
-      setActiveWindow("welcome");
-    }
-  }
-
-  function toggleProjectsMaximize() {
-    setProjectsMaximized(
-      (currentValue) => !currentValue,
-    );
-
-    setProjectsMinimized(false);
-    setActiveWindow("projects");
-  }
-
-  function closeProjectsWindow() {
-    setProjectsOpen(false);
-    setProjectsMinimized(false);
-    setProjectsMaximized(false);
-    setProjectsPosition(null);
-    setProjectsSize(null);
-
-    if (activeWindow === "projects") {
-      setActiveWindow("welcome");
-    }
-  }
-
-  function startDraggingProjects(
-    event: ReactPointerEvent<HTMLElement>,
-  ) {
-    if (
-      projectsMaximized ||
-      window.innerWidth <= 700
-    ) {
-      return;
-    }
-
-    if (
-      (event.target as HTMLElement).closest(
-        ".window-controls",
-      )
-    ) {
-      return;
-    }
-
-    const windowElement =
-      event.currentTarget.closest(
-        ".xp-window",
-      ) as HTMLElement | null;
-
-    if (!windowElement) {
-      return;
-    }
-
-    event.preventDefault();
-
-    setActiveWindow("projects");
-
-    const windowRectangle =
-      windowElement.getBoundingClientRect();
-
-    const pointerOffsetX =
-      event.clientX - windowRectangle.left;
-
-    const pointerOffsetY =
-      event.clientY - windowRectangle.top;
-
-    function handlePointerMove(
-      moveEvent: PointerEvent,
-    ) {
-      const minimumX =
-        -(
-          windowRectangle.width -
-          MIN_VISIBLE_WINDOW_WIDTH
-        );
-
-      const maximumX =
-        window.innerWidth -
-        MIN_VISIBLE_WINDOW_WIDTH;
-
-      const maximumY = Math.max(
-        0,
-        window.innerHeight -
-          TASKBAR_HEIGHT -
-          TITLE_BAR_HEIGHT,
-      );
-
-      const newX =
-        moveEvent.clientX - pointerOffsetX;
-
-      const newY =
-        moveEvent.clientY - pointerOffsetY;
-
-      setProjectsPosition({
-        x: Math.min(
-          Math.max(minimumX, newX),
-          maximumX,
-        ),
-
-        y: Math.min(
-          Math.max(0, newY),
-          maximumY,
-        ),
-      });
-    }
-
-    function stopDragging() {
-      window.removeEventListener(
-        "pointermove",
-        handlePointerMove,
-      );
-
-      window.removeEventListener(
-        "pointerup",
-        stopDragging,
-      );
-
-      window.removeEventListener(
-        "pointercancel",
-        stopDragging,
-      );
-    }
-
-    window.addEventListener(
-      "pointermove",
-      handlePointerMove,
-    );
-
-    window.addEventListener(
-      "pointerup",
-      stopDragging,
-    );
-
-    window.addEventListener(
-      "pointercancel",
-      stopDragging,
-    );
-  }
-
-  /* =========================================
-     RESUME WINDOW
-  ========================================= */
-
-  function openResumeWindow() {
-    setResumeOpen(true);
-    setResumeMinimized(false);
-    setActiveWindow("resume");
-    setStartMenuOpen(false);
-  }
-
-  function minimizeResumeWindow() {
-    setResumeMinimized(true);
-
-    if (activeWindow === "resume") {
-      setActiveWindow("welcome");
-    }
-  }
-
-  function toggleResumeMaximize() {
-    setResumeMaximized(
-      (currentValue) => !currentValue,
-    );
-
-    setResumeMinimized(false);
-    setActiveWindow("resume");
-  }
-
-  function closeResumeWindow() {
-    setResumeOpen(false);
-    setResumeMinimized(false);
-    setResumeMaximized(false);
-    setResumePosition(null);
-    setResumeSize(null);
-
-    if (activeWindow === "resume") {
-      setActiveWindow("welcome");
-    }
-  }
-
-  function startDraggingResume(
-    event: ReactPointerEvent<HTMLElement>,
-  ) {
-    if (
-      resumeMaximized ||
-      window.innerWidth <= 700
-    ) {
-      return;
-    }
-
-    if (
-      (event.target as HTMLElement).closest(
-        ".window-controls",
-      )
-    ) {
-      return;
-    }
-
-    const windowElement =
-      event.currentTarget.closest(
-        ".xp-window",
-      ) as HTMLElement | null;
-
-    if (!windowElement) {
-      return;
-    }
-
-    event.preventDefault();
-
-    setActiveWindow("resume");
-
-    const windowRectangle =
-      windowElement.getBoundingClientRect();
-
-    const pointerOffsetX =
-      event.clientX - windowRectangle.left;
-
-    const pointerOffsetY =
-      event.clientY - windowRectangle.top;
-
-    function handlePointerMove(
-      moveEvent: PointerEvent,
-    ) {
-      const minimumX =
-        -(
-          windowRectangle.width -
-          MIN_VISIBLE_WINDOW_WIDTH
-        );
-
-      const maximumX =
-        window.innerWidth -
-        MIN_VISIBLE_WINDOW_WIDTH;
-
-      const maximumY = Math.max(
-        0,
-        window.innerHeight -
-          TASKBAR_HEIGHT -
-          TITLE_BAR_HEIGHT,
-      );
-
-      const newX =
-        moveEvent.clientX - pointerOffsetX;
-
-      const newY =
-        moveEvent.clientY - pointerOffsetY;
-
-      setResumePosition({
-        x: Math.min(
-          Math.max(minimumX, newX),
-          maximumX,
-        ),
-
-        y: Math.min(
-          Math.max(0, newY),
-          maximumY,
-        ),
-      });
-    }
-
-    function stopDragging() {
-      window.removeEventListener(
-        "pointermove",
-        handlePointerMove,
-      );
-
-      window.removeEventListener(
-        "pointerup",
-        stopDragging,
-      );
-
-      window.removeEventListener(
-        "pointercancel",
-        stopDragging,
-      );
-    }
-
-    window.addEventListener(
-      "pointermove",
-      handlePointerMove,
-    );
-
-    window.addEventListener(
-      "pointerup",
-      stopDragging,
-    );
-
-    window.addEventListener(
-      "pointercancel",
-      stopDragging,
-    );
-  }
-
-  /* =========================================
-     CONTACT WINDOW
-  ========================================= */
-
-  function openContactWindow() {
-    setContactOpen(true);
-    setContactMinimized(false);
-    setActiveWindow("contact");
-    setStartMenuOpen(false);
-  }
-
-  function minimizeContactWindow() {
-    setContactMinimized(true);
-
-    if (activeWindow === "contact") {
-      setActiveWindow("welcome");
-    }
-  }
-
-  function toggleContactMaximize() {
-    setContactMaximized(
-      (currentValue) => !currentValue,
-    );
-
-    setContactMinimized(false);
-    setActiveWindow("contact");
-  }
-
-  function closeContactWindow() {
-    setContactOpen(false);
-    setContactMinimized(false);
-    setContactMaximized(false);
-    setContactPosition(null);
-    setContactSize(null);
-
-    if (activeWindow === "contact") {
-      setActiveWindow("welcome");
-    }
-  }
-
-  function startDraggingContact(
-    event: ReactPointerEvent<HTMLElement>,
-  ) {
-    if (
-      contactMaximized ||
-      window.innerWidth <= 700
-    ) {
-      return;
-    }
-
-    if (
-      (event.target as HTMLElement).closest(
-        ".window-controls",
-      )
-    ) {
-      return;
-    }
-
-    const windowElement =
-      event.currentTarget.closest(
-        ".xp-window",
-      ) as HTMLElement | null;
-
-    if (!windowElement) {
-      return;
-    }
-
-    event.preventDefault();
-
-    setActiveWindow("contact");
-
-    const windowRectangle =
-      windowElement.getBoundingClientRect();
-
-    const pointerOffsetX =
-      event.clientX - windowRectangle.left;
-
-    const pointerOffsetY =
-      event.clientY - windowRectangle.top;
-
-    function handlePointerMove(
-      moveEvent: PointerEvent,
-    ) {
-      const minimumX =
-        -(
-          windowRectangle.width -
-          MIN_VISIBLE_WINDOW_WIDTH
-        );
-
-      const maximumX =
-        window.innerWidth -
-        MIN_VISIBLE_WINDOW_WIDTH;
-
-      const maximumY = Math.max(
-        0,
-        window.innerHeight -
-          TASKBAR_HEIGHT -
-          TITLE_BAR_HEIGHT,
-      );
-
-      const newX =
-        moveEvent.clientX - pointerOffsetX;
-
-      const newY =
-        moveEvent.clientY - pointerOffsetY;
-
-      setContactPosition({
-        x: Math.min(
-          Math.max(minimumX, newX),
-          maximumX,
-        ),
-
-        y: Math.min(
-          Math.max(0, newY),
-          maximumY,
-        ),
-      });
-    }
-
-    function stopDragging() {
-      window.removeEventListener(
-        "pointermove",
-        handlePointerMove,
-      );
-
-      window.removeEventListener(
-        "pointerup",
-        stopDragging,
-      );
-
-      window.removeEventListener(
-        "pointercancel",
-        stopDragging,
-      );
-    }
-
-    window.addEventListener(
-      "pointermove",
-      handlePointerMove,
-    );
-
-    window.addEventListener(
-      "pointerup",
-      stopDragging,
-    );
-
-    window.addEventListener(
-      "pointercancel",
-      stopDragging,
-    );
-  }
-
-  /* =========================================
-     PROJECT DETAILS WINDOW
-  ========================================= */
-
-  function openProjectDetails(
-    project: PortfolioProject,
-  ) {
-    setSelectedProject(project);
-
-    setProjectDetailsMinimized(false);
-    setProjectDetailsMaximized(false);
-
-    setActiveWindow("projectDetails");
-
-    setStartMenuOpen(false);
-
-    setProjectDetailsPosition(null);
-
-    /*
-      A different project opens at the
-      default Project Details size.
-    */
-    setProjectDetailsSize(null);
-  }
-
-  function restoreProjectDetails() {
-    if (!selectedProject) {
-      return;
-    }
-
-    setProjectDetailsMinimized(false);
-    setActiveWindow("projectDetails");
-  }
-
-  function minimizeProjectDetails() {
-    setProjectDetailsMinimized(true);
-
-    if (
-      activeWindow === "projectDetails"
-    ) {
-      if (
-        projectsOpen &&
-        !projectsMinimized
-      ) {
-        setActiveWindow("projects");
-      } else {
-        setActiveWindow("welcome");
-      }
-    }
-  }
-
-  function toggleProjectDetailsMaximize() {
-    setProjectDetailsMaximized(
-      (currentValue) => !currentValue,
-    );
-
-    setProjectDetailsMinimized(false);
-    setActiveWindow("projectDetails");
-  }
-
-  function closeProjectDetails() {
-    setSelectedProject(null);
-
-    setProjectDetailsMinimized(false);
-
-    setProjectDetailsMaximized(false);
-
-    setProjectDetailsPosition(null);
-
-    setProjectDetailsSize(null);
-
-    if (
-      projectsOpen &&
-      !projectsMinimized
-    ) {
-      setActiveWindow("projects");
-    } else {
-      setActiveWindow("welcome");
-    }
-  }
-
-  function startDraggingProjectDetails(
-    event: ReactPointerEvent<HTMLElement>,
-  ) {
-    if (
-      projectDetailsMaximized ||
-      window.innerWidth <= 700
-    ) {
-      return;
-    }
-
-    if (
-      (event.target as HTMLElement).closest(
-        ".window-controls",
-      )
-    ) {
-      return;
-    }
-
-    const windowElement =
-      event.currentTarget.closest(
-        ".xp-window",
-      ) as HTMLElement | null;
-
-    if (!windowElement) {
-      return;
-    }
-
-    event.preventDefault();
-
-    setActiveWindow("projectDetails");
-
-    const windowRectangle =
-      windowElement.getBoundingClientRect();
-
-    const pointerOffsetX =
-      event.clientX - windowRectangle.left;
-
-    const pointerOffsetY =
-      event.clientY - windowRectangle.top;
-
-    function handlePointerMove(
-      moveEvent: PointerEvent,
-    ) {
-      const minimumX =
-        -(
-          windowRectangle.width -
-          MIN_VISIBLE_WINDOW_WIDTH
-        );
-
-      const maximumX =
-        window.innerWidth -
-        MIN_VISIBLE_WINDOW_WIDTH;
-
-      const maximumY = Math.max(
-        0,
-        window.innerHeight -
-          TASKBAR_HEIGHT -
-          TITLE_BAR_HEIGHT,
-      );
-
-      const newX =
-        moveEvent.clientX - pointerOffsetX;
-
-      const newY =
-        moveEvent.clientY - pointerOffsetY;
-
-      setProjectDetailsPosition({
-        x: Math.min(
-          Math.max(minimumX, newX),
-          maximumX,
-        ),
-
-        y: Math.min(
-          Math.max(0, newY),
-          maximumY,
-        ),
-      });
-    }
-
-    function stopDragging() {
-      window.removeEventListener(
-        "pointermove",
-        handlePointerMove,
-      );
-
-      window.removeEventListener(
-        "pointerup",
-        stopDragging,
-      );
-
-      window.removeEventListener(
-        "pointercancel",
-        stopDragging,
-      );
-    }
-
-    window.addEventListener(
-      "pointermove",
-      handlePointerMove,
-    );
-
-    window.addEventListener(
-      "pointerup",
-      stopDragging,
-    );
-
-    window.addEventListener(
-      "pointercancel",
-      stopDragging,
-    );
-  }
-function handleWindowTitleBarDoubleClick(
-  event: ReactMouseEvent<HTMLElement>,
-) {
-  const target = event.target as HTMLElement;
-
-  /*
-    Only respond when the user double-clicks
-    somewhere inside a window title bar.
-  */
-  const titleBar = target.closest(".xp-title-bar");
-
-  if (!titleBar) {
-    return;
-  }
-
-  /*
-    Double-clicking minimize, maximize or close
-    buttons must not trigger another maximize action.
-  */
-  if (target.closest(".window-controls")) {
-    return;
-  }
-
-  const windowElement = titleBar.closest(
-    ".xp-window",
-  ) as HTMLElement | null;
-
-  if (!windowElement) {
-    return;
-  }
-
-  const windowName =
-    getWindowNameFromElement(windowElement);
-
-  if (!windowName) {
-    return;
-  }
-
-  if (windowName === "welcome") {
-    toggleWelcomeMaximize();
-    return;
-  }
-
-  if (windowName === "about") {
-    toggleAboutMaximize();
-    return;
-  }
-
-  if (windowName === "projects") {
-    toggleProjectsMaximize();
-    return;
-  }
-
-  if (windowName === "resume") {
-    toggleResumeMaximize();
-    return;
-  }
-
-  if (windowName === "contact") {
-    toggleContactMaximize();
-    return;
-  }
-
-  if (windowName === "projectDetails") {
-    toggleProjectDetailsMaximize();
-  }
-}
-  /* =========================================
-     DESKTOP ICONS
-  ========================================= */
-
-  function handleDesktopIcon(
-  iconId: DesktopIconId,
-) {
-  if (iconId === "about") {
-    openAboutWindow();
-    return;
-  }
-
-  if (iconId === "projects") {
-    openProjectsWindow();
-    return;
-  }
-
-  if (iconId === "topicora") {
-    const topicoraProject = projects.find(
-      (project) => project.id === "topicora",
-    );
-
-    if (topicoraProject) {
-      openProjectDetails(topicoraProject);
-    }
-
-    return;
-  }
-
-  if (iconId === "smartstock") {
-    const smartStockProject = projects.find(
-      (project) => project.id === "smartstock",
-    );
-
-    if (smartStockProject) {
-      openProjectDetails(smartStockProject);
-    }
-
-    return;
-  }
-
-  if (iconId === "resume") {
-    openResumeWindow();
-    return;
-  }
-
-  if (iconId === "contact") {
-    openContactWindow();
-  }
-}
-
-  /* =========================================
-     RENDER
-  ========================================= */
 
   return (
     <>
@@ -1846,231 +598,209 @@ function handleWindowTitleBarDoubleClick(
         onPointerDownCapture={handleWindowResizePointerDown}
         onDoubleClickCapture={handleWindowTitleBarDoubleClick}
       >
-      <DesktopIcons
-        selectedIcon={selectedDesktopIcon}
-        onSelectIcon={setSelectedDesktopIcon}
-        onOpenIcon={handleDesktopIcon}
-        onClearSelection={() =>
-          setSelectedDesktopIcon(null)
-        }
-      />
-
-      {/* Welcome window */}
-
-      {welcomeOpen && !welcomeMinimized && (
-        <WelcomeWindow
-          profile={profile}
-          isActive={
-            activeWindow === "welcome"
-          }
-          isMaximized={welcomeMaximized}
-          position={welcomePosition}
-          onFocus={() =>
-            setActiveWindow("welcome")
-          }
-          onClose={closeWelcomeWindow}
-          onMinimize={minimizeWelcomeWindow}
-          onMaximize={toggleWelcomeMaximize}
-          onOpenProjects={openProjectsWindow}
-          onOpenResume={openResumeWindow}
-          onTitleBarPointerDown={
-            startDraggingWelcome
-          }
+        <DesktopIcons
+          selectedIcon={selectedDesktopIcon}
+          onSelectIcon={setSelectedDesktopIcon}
+          onOpenIcon={openTarget}
+          onClearSelection={() => setSelectedDesktopIcon(null)}
         />
-      )}
 
-      {/* About Me window */}
-
-      {aboutOpen && !aboutMinimized && (
-        <AboutWindow
-          profile={profile}
-          isActive={activeWindow === "about"}
-          isMaximized={aboutMaximized}
-          position={aboutPosition}
-          onFocus={() =>
-            setActiveWindow("about")
-          }
-          onClose={closeAboutWindow}
-          onMinimize={minimizeAboutWindow}
-          onMaximize={toggleAboutMaximize}
-          onTitleBarPointerDown={
-            startDraggingAbout
-          }
-        />
-      )}
-
-      {/* Resume window */}
-
-      {resumeOpen && !resumeMinimized && (
-        <ResumeWindow
-          profile={profile}
-          projects={projects}
-          isActive={
-            activeWindow === "resume"
-          }
-          isMaximized={resumeMaximized}
-          position={resumePosition}
-          onFocus={() =>
-            setActiveWindow("resume")
-          }
-          onClose={closeResumeWindow}
-          onMinimize={minimizeResumeWindow}
-          onMaximize={toggleResumeMaximize}
-          onTitleBarPointerDown={
-            startDraggingResume
-          }
-        />
-      )}
-
-      {/* Contact window */}
-
-      {contactOpen && !contactMinimized && (
-        <ContactWindow
-          profile={profile}
-          isActive={
-            activeWindow === "contact"
-          }
-          isMaximized={contactMaximized}
-          position={contactPosition}
-          onFocus={() =>
-            setActiveWindow("contact")
-          }
-          onClose={closeContactWindow}
-          onMinimize={minimizeContactWindow}
-          onMaximize={toggleContactMaximize}
-          onTitleBarPointerDown={
-            startDraggingContact
-          }
-        />
-      )}
-
-      {/* Projects window */}
-
-      {projectsOpen && !projectsMinimized && (
-        <ProjectsWindow
-          projects={projects}
-          isActive={
-            activeWindow === "projects"
-          }
-          isMaximized={projectsMaximized}
-          position={projectsPosition}
-          onFocus={() =>
-            setActiveWindow("projects")
-          }
-          onClose={closeProjectsWindow}
-          onMinimize={minimizeProjectsWindow}
-          onMaximize={
-            toggleProjectsMaximize
-          }
-          onOpenProject={openProjectDetails}
-          onTitleBarPointerDown={
-            startDraggingProjects
-          }
-        />
-      )}
-
-      {/* Project details window */}
-
-      {selectedProject &&
-        !projectDetailsMinimized && (
-          <ProjectDetailsWindow
-            project={selectedProject}
-            isActive={
-              activeWindow ===
-              "projectDetails"
-            }
-            isMaximized={
-              projectDetailsMaximized
-            }
-            position={projectDetailsPosition}
-            onFocus={() =>
-              setActiveWindow(
-                "projectDetails",
-              )
-            }
-            onClose={closeProjectDetails}
-            onMinimize={
-              minimizeProjectDetails
-            }
-            onMaximize={
-              toggleProjectDetailsMaximize
-            }
-            onTitleBarPointerDown={
-              startDraggingProjectDetails
+        {windows.welcome.open && !windows.welcome.minimized && (
+          <WelcomeWindow
+            profile={profile}
+            isActive={activeWindow === "welcome"}
+            isMaximized={windows.welcome.maximized}
+            zIndex={getZIndex("welcome")}
+            position={windows.welcome.position}
+            onFocus={() => bringToFront("welcome")}
+            onClose={() => closeWindow("welcome")}
+            onMinimize={() => minimizeWindow("welcome")}
+            onMaximize={() => toggleMaximizeWindow("welcome")}
+            onOpenProjects={() => openWindow("projects")}
+            onOpenResume={() => openWindow("resume")}
+            onTitleBarPointerDown={(event) =>
+              startDraggingWindow("welcome", event)
             }
           />
         )}
 
-      {/* Start menu */}
+        {windows.about.open && !windows.about.minimized && (
+          <AboutWindow
+            profile={profile}
+            isActive={activeWindow === "about"}
+            isMaximized={windows.about.maximized}
+            zIndex={getZIndex("about")}
+            position={windows.about.position}
+            onFocus={() => bringToFront("about")}
+            onClose={() => closeWindow("about")}
+            onMinimize={() => minimizeWindow("about")}
+            onMaximize={() => toggleMaximizeWindow("about")}
+            onOpenProjects={() => openWindow("projects")}
+            onOpenResume={() => openWindow("resume")}
+            onOpenSearch={handleOpenProjectsSearch}
+            onTitleBarPointerDown={(event) =>
+              startDraggingWindow("about", event)
+            }
+          />
+        )}
 
-      <StartMenu
-        profile={profile}
-        isOpen={startMenuOpen}
-        onClose={() =>
-          setStartMenuOpen(false)
-        }
-        onOpenWelcome={openWelcomeWindow}
-        onOpenAbout={openAboutWindow}
-        onOpenProjects={openProjectsWindow}
-        onOpenResume={openResumeWindow}
-        onOpenContact={openContactWindow}
-      />
+        {windows.resume.open && !windows.resume.minimized && (
+          <ResumeWindow
+            profile={profile}
+            projects={projects}
+            isActive={activeWindow === "resume"}
+            isMaximized={windows.resume.maximized}
+            zIndex={getZIndex("resume")}
+            position={windows.resume.position}
+            onFocus={() => bringToFront("resume")}
+            onClose={() => closeWindow("resume")}
+            onMinimize={() => minimizeWindow("resume")}
+            onMaximize={() => toggleMaximizeWindow("resume")}
+            onOpenProjects={() => openWindow("projects")}
+            onTitleBarPointerDown={(event) =>
+              startDraggingWindow("resume", event)
+            }
+          />
+        )}
 
-      {/* Taskbar */}
+        {windows.contact.open && !windows.contact.minimized && (
+          <ContactWindow
+            profile={profile}
+            isActive={activeWindow === "contact"}
+            isMaximized={windows.contact.maximized}
+            zIndex={getZIndex("contact")}
+            position={windows.contact.position}
+            onFocus={() => bringToFront("contact")}
+            onClose={() => closeWindow("contact")}
+            onMinimize={() => minimizeWindow("contact")}
+            onMaximize={() => toggleMaximizeWindow("contact")}
+            onOpenProjects={() => openWindow("projects")}
+            onTitleBarPointerDown={(event) =>
+              startDraggingWindow("contact", event)
+            }
+          />
+        )}
 
-      <Taskbar
-        startMenuOpen={startMenuOpen}
-        welcomeOpen={welcomeOpen}
-        welcomeMinimized={welcomeMinimized}
-        aboutOpen={aboutOpen}
-        aboutMinimized={aboutMinimized}
-        projectsOpen={projectsOpen}
-        projectsMinimized={
-          projectsMinimized
-        }
-        resumeOpen={resumeOpen}
-        resumeMinimized={resumeMinimized}
-        contactOpen={contactOpen}
-        contactMinimized={
-          contactMinimized
-        }
-        projectDetailsOpen={
-          selectedProject !== null
-        }
-        projectDetailsMinimized={
-          projectDetailsMinimized
-        }
-        selectedProjectTitle={
-          selectedProject?.title ?? ""
-        }
-        activeWindow={activeWindow}
-        onToggleStartMenu={toggleStartMenu}
-        onShowDesktop={showDesktop}
-        onOpenWelcome={openWelcomeWindow}
-        onWelcomeTaskbarClick={
-          handleWelcomeTaskbarClick
-        }
-        onAboutTaskbarClick={
-          handleAboutTaskbarClick
-        }
-        onProjectsTaskbarClick={
-          handleProjectsTaskbarClick
-        }
-        onResumeTaskbarClick={
-          handleResumeTaskbarClick
-        }
-        onContactTaskbarClick={
-          handleContactTaskbarClick
-        }
-        onProjectDetailsTaskbarClick={
-          handleProjectDetailsTaskbarClick
-        }
-      />
+        {windows.projects.open && !windows.projects.minimized && (
+          <ProjectsWindow
+            projects={projects}
+            githubUrl={profile.githubUrl}
+            isActive={activeWindow === "projects"}
+            isMaximized={windows.projects.maximized}
+            zIndex={getZIndex("projects")}
+            position={windows.projects.position}
+            canForwardToProject={selectedProject !== null}
+            searchOpen={projectsSearchOpen}
+            onSetSearchOpen={setProjectsSearchOpen}
+            onFocus={() => bringToFront("projects")}
+            onClose={() => closeWindow("projects")}
+            onMinimize={() => minimizeWindow("projects")}
+            onMaximize={() => toggleMaximizeWindow("projects")}
+            onOpenProject={openProjectDetails}
+            onForwardToProject={() => {
+              if (selectedProject) {
+                openWindow("projectDetails");
+              }
+            }}
+            onOpenTerminal={() => openWindow("terminal")}
+            onTitleBarPointerDown={(event) =>
+              startDraggingWindow("projects", event)
+            }
+          />
+        )}
+
+        {selectedProject && !windows.projectDetails.minimized && (
+          <ProjectDetailsWindow
+            project={selectedProject}
+            isActive={activeWindow === "projectDetails"}
+            isMaximized={windows.projectDetails.maximized}
+            zIndex={getZIndex("projectDetails")}
+            position={windows.projectDetails.position}
+            onFocus={() => bringToFront("projectDetails")}
+            onClose={() => closeWindow("projectDetails")}
+            onBackToProjects={handleBackToProjects}
+            onOpenSearch={handleOpenProjectsSearch}
+            onMinimize={() => minimizeWindow("projectDetails")}
+            onMaximize={() => toggleMaximizeWindow("projectDetails")}
+            onTitleBarPointerDown={(event) =>
+              startDraggingWindow("projectDetails", event)
+            }
+          />
+        )}
+
+        {windows.terminal.open && !windows.terminal.minimized && (
+          <TerminalWindow
+            profile={profile}
+            projects={projects}
+            isActive={activeWindow === "terminal"}
+            isMaximized={windows.terminal.maximized}
+            zIndex={getZIndex("terminal")}
+            position={windows.terminal.position}
+            onFocus={() => bringToFront("terminal")}
+            onClose={() => closeWindow("terminal")}
+            onMinimize={() => minimizeWindow("terminal")}
+            onMaximize={() => toggleMaximizeWindow("terminal")}
+            onOpenTarget={openTarget}
+            onTitleBarPointerDown={(event) =>
+              startDraggingWindow("terminal", event)
+            }
+          />
+        )}
+
+        <StartMenu
+          profile={profile}
+          isOpen={startMenuOpen}
+          onClose={() => setStartMenuOpen(false)}
+          onOpenWelcome={() => openWindow("welcome")}
+          onOpenAbout={() => openWindow("about")}
+          onOpenProjects={() => openWindow("projects")}
+          onOpenResume={() => openWindow("resume")}
+          onOpenContact={() => openWindow("contact")}
+          onOpenTerminal={() => openWindow("terminal")}
+          onReplayBoot={replayBootScreen}
+        />
+
+        <Taskbar
+          startMenuOpen={startMenuOpen}
+          soundMuted={soundMuted}
+          welcomeOpen={windows.welcome.open}
+          welcomeMinimized={windows.welcome.minimized}
+          aboutOpen={windows.about.open}
+          aboutMinimized={windows.about.minimized}
+          projectsOpen={windows.projects.open}
+          projectsMinimized={windows.projects.minimized}
+          resumeOpen={windows.resume.open}
+          resumeMinimized={windows.resume.minimized}
+          contactOpen={windows.contact.open}
+          contactMinimized={windows.contact.minimized}
+          projectDetailsOpen={selectedProject !== null}
+          projectDetailsMinimized={windows.projectDetails.minimized}
+          selectedProjectTitle={selectedProject?.title ?? ""}
+          terminalOpen={windows.terminal.open}
+          terminalMinimized={windows.terminal.minimized}
+          activeWindow={activeWindow}
+          onToggleStartMenu={() => setStartMenuOpen((prev) => !prev)}
+          onToggleSound={() => setSoundMuted((prev) => !prev)}
+          onShowDesktop={showDesktop}
+          onOpenWelcome={() => openWindow("welcome")}
+          onOpenTerminal={() => openWindow("terminal")}
+          onWelcomeTaskbarClick={() => handleTaskbarClick("welcome")}
+          onAboutTaskbarClick={() => handleTaskbarClick("about")}
+          onProjectsTaskbarClick={() => handleTaskbarClick("projects")}
+          onResumeTaskbarClick={() => handleTaskbarClick("resume")}
+          onContactTaskbarClick={() => handleTaskbarClick("contact")}
+          onProjectDetailsTaskbarClick={() =>
+            handleTaskbarClick("projectDetails")
+          }
+          onTerminalTaskbarClick={() => handleTaskbarClick("terminal")}
+        />
       </main>
 
       <BootScreen
         onStart={startDesktopBoot}
         onFinish={finishDesktopBoot}
+        replayCount={replayCount}
+        soundMuted={soundMuted}
       />
     </>
   );

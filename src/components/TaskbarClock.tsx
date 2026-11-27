@@ -1,8 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import XpIcon from "@/components/XpIcons";
 
-export default function TaskbarClock() {
+type TaskbarClockProps = {
+  soundMuted: boolean;
+  onToggleSound: () => void;
+};
+
+export default function TaskbarClock({
+  soundMuted,
+  onToggleSound,
+}: TaskbarClockProps) {
   const [currentTime, setCurrentTime] = useState<Date | null>(null);
 
   useEffect(() => {
@@ -46,9 +55,19 @@ export default function TaskbarClock() {
 
   return (
     <div className="system-tray taskbar-clock" title={fullDate}>
-      <span className="tray-volume" aria-hidden="true">
-        🔊
-      </span>
+      <button
+        type="button"
+        className="tray-volume-button"
+        aria-label={soundMuted ? "Unmute startup sound" : "Mute startup sound"}
+        title={
+          soundMuted
+            ? "Sound muted (click to unmute)"
+            : "Sound on (click to mute)"
+        }
+        onClick={onToggleSound}
+      >
+        <XpIcon name={soundMuted ? "volume-muted" : "volume"} size={14} />
+      </button>
 
       <div className="taskbar-clock-information">
         <time dateTime={currentTime?.toISOString()}>{formattedTime}</time>

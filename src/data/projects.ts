@@ -1,6 +1,7 @@
 export type PortfolioProject = {
   id: string;
   title: string;
+  category: "Data / ML" | "Full-Stack" | "Frontend";
   description: string;
   technologies: string[];
   status: string;
@@ -33,14 +34,17 @@ export const projects: PortfolioProject[] = [
 
     title: "SmartStock",
 
+    category: "Data / ML",
+
     description:
       "An end-to-end retail demand forecasting and inventory optimization application built with Python, machine learning, PostgreSQL, Streamlit and Docker.",
 
     technologies: [
       "Python",
       "Pandas",
-      "Scikit-learn",
+      "scikit-learn",
       "XGBoost",
+      "SQLAlchemy",
       "PostgreSQL",
       "Streamlit",
       "Docker",
@@ -71,11 +75,11 @@ export const projects: PortfolioProject[] = [
     ],
 
     features: [
-      "Processes more than 582,000 retail sales observations.",
+      "Processes 582,300 M5-derived retail sales observations across 100 FOOD items and 3 stores.",
 
       "Leakage-safe time-series feature engineering and model validation.",
 
-      "Comparison of multiple forecasting baselines and machine-learning models.",
+      "Comparison of five forecasting baselines and machine-learning models (including Ridge, HistGradientBoosting and XGBoost).",
 
       "Recursive demand forecasting for future inventory planning.",
 
@@ -87,7 +91,7 @@ export const projects: PortfolioProject[] = [
 
       "Seven Streamlit application sections including forecasting, inventory health, reorder recommendations and scenario planning.",
 
-      "PostgreSQL data-access layer with a local CSV fallback.",
+      "PostgreSQL/SQLAlchemy data-access layer with a local CSV fallback.",
 
       "Docker and Docker Compose deployment configuration.",
 
@@ -95,13 +99,13 @@ export const projects: PortfolioProject[] = [
     ],
 
     results: [
-      "Pubic Streamlit demo deployed and verified end-to-end.",
-      
-      "582K+ retail sales observations processed.",
+      "Public Streamlit demo deployed and verified end-to-end.",
+
+      "582,300 M5-derived retail sales observations processed across 300 item-store series.",
 
       "86 automated tests passed with 0 failures.",
 
-      "Locked-test MAE of 1.382 and RMSE of 2.387.",
+      "Locked-test MAE of 1.382, RMSE of 2.387, and 30-day aggregate WAPE of 22.14%.",
 
       "300 item-store inventory decisions generated.",
 
@@ -159,6 +163,8 @@ export const projects: PortfolioProject[] = [
 
     title: "Topicora",
 
+    category: "Full-Stack",
+
     description:
       "A full-stack editorial publishing and content-management platform built with Next.js, Supabase, PostgreSQL, and TypeScript.",
 
@@ -174,8 +180,7 @@ export const projects: PortfolioProject[] = [
       "Vitest",
     ],
 
-    status:
-      "Live - Production Deployed",
+    status: "Live - Production Deployed",
 
     problem:
       "Topicora was created to provide a structured editorial workflow rather than only a public blog interface. The goal was to bring content creation, publishing, authentication, revisions, search, newsletters, SEO, and administrative operations into a single application.",
@@ -242,22 +247,22 @@ export const projects: PortfolioProject[] = [
     ],
 
     results: [
-  "27 unit tests passing across 13 Vitest files.",
+      "27 unit tests passing across 13 Vitest files.",
 
-  "13 verified browser workflow scenarios.",
+      "13 verified browser workflow scenarios.",
 
-  "Next.js production build succeeds with 75 generated route entries.",
+      "Next.js production build succeeds with 75 generated route entries.",
 
-  "Production PostgreSQL migrations successfully applied to Supabase.",
+      "Production PostgreSQL migrations successfully applied to Supabase.",
 
-  "Protected administrator CMS authenticated and verified in production.",
+      "Protected administrator CMS authenticated and verified in production.",
 
-  "Article creation, category management and public publishing verified end-to-end.",
+      "Article creation, category management and public publishing verified end-to-end.",
 
-  "Contact submissions persist to the CMS and send real email notifications through Resend.",
+      "Contact submissions persist to the CMS and send real email notifications through Resend.",
 
-  "Public production deployment available at topicora.kabirbisanal.com.",
-],
+      "Public production deployment available at topicora.kabirbisanal.com.",
+    ],
 
     contribution:
       "I worked on Topicora as a full-stack publishing platform covering the public reader experience, protected CMS, authentication, database architecture, publishing workflows, newsletters, revisions, SEO, security controls, scheduled jobs, testing and deployment preparation.",
@@ -300,15 +305,8 @@ export const projects: PortfolioProject[] = [
       "Preparing an application for production deployment without falsely treating local verification as production operation.",
     ],
 
-    /*
-      Topicora currently has a local Git repository,
-      but no configured GitHub remote.
-    */
     githubUrl: "https://github.com/Kabir-Bisanal/topicora",
 
-    /*
-      Topicora is not publicly deployed yet.
-    */
     demoUrl: "https://topicora.kabirbisanal.com",
   },
 
@@ -320,6 +318,8 @@ export const projects: PortfolioProject[] = [
     id: "windows-xp-portfolio",
 
     title: "Windows XP Portfolio",
+
+    category: "Frontend",
 
     description:
       "An interactive professional portfolio that recreates the Windows XP desktop experience using Next.js, React, TypeScript and custom CSS.",
@@ -451,8 +451,7 @@ export const projects: PortfolioProject[] = [
       "Balancing visual creativity with usability and recruiter accessibility.",
     ],
 
-    githubUrl:
-      "https://github.com/Kabir-Bisanal/KABIR-XP-PORTFOLIO",
+    githubUrl: "https://github.com/Kabir-Bisanal/KABIR-XP-PORTFOLIO",
 
     demoUrl: "https://kabirbisanal.com",
   },

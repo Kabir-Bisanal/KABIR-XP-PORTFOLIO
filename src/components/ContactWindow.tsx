@@ -4,15 +4,18 @@ import { useState } from "react";
 import type { FormEvent, PointerEvent as ReactPointerEvent } from "react";
 import type { ProfileData } from "@/data/profile";
 import type { WindowPosition } from "@/types/window";
+import XpIcon from "@/components/XpIcons";
 
 type ContactWindowProps = {
   profile: ProfileData;
   isActive: boolean;
   isMaximized: boolean;
+  zIndex?: number;
   onFocus: () => void;
   onClose: () => void;
   onMinimize: () => void;
   onMaximize: () => void;
+  onOpenProjects: () => void;
   position: WindowPosition | null;
   onTitleBarPointerDown: (event: ReactPointerEvent<HTMLElement>) => void;
 };
@@ -35,23 +38,18 @@ export default function ContactWindow({
   profile,
   isActive,
   isMaximized,
+  zIndex,
   onFocus,
   onClose,
   onMinimize,
   onMaximize,
+  onOpenProjects,
   position,
   onTitleBarPointerDown,
 }: ContactWindowProps) {
   const [formData, setFormData] = useState<ContactFormData>(initialFormData);
-
   const [statusMessage, setStatusMessage] = useState("");
-
-  /*
-    Add your real email address between the quotation marks later.
-
-    Example:
-    const portfolioEmail = "kabir@example.com";
-  */
+  const [emailCopied, setEmailCopied] = useState(false);
 
   function handleInputChange(field: keyof ContactFormData, value: string) {
     setFormData((currentData) => ({
@@ -62,14 +60,26 @@ export default function ContactWindow({
     setStatusMessage("");
   }
 
+  async function copyEmailAddress() {
+    if (!profile.email) return;
+
+    try {
+      await navigator.clipboard.writeText(profile.email);
+      setEmailCopied(true);
+      setStatusMessage(`Copied ${profile.email} to clipboard.`);
+      window.setTimeout(() => setEmailCopied(false), 2500);
+    } catch {
+      setStatusMessage(`Email address: ${profile.email}`);
+    }
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!profile) {
+    if (!profile.email) {
       setStatusMessage(
-        "The form is working. Add your email address in ContactWindow.tsx to activate email sending.",
+        "Direct email is currently unavailable. Please reach out via LinkedIn or GitHub.",
       );
-
       return;
     }
 
@@ -85,7 +95,9 @@ Message:
 ${formData.message}`,
     );
 
-    setStatusMessage("Opening your email application...");
+    setStatusMessage(
+      `Opening your email app addressed to ${profile.email} (or use Copy Email if you don't have a mail app configured).`,
+    );
 
     window.location.href =
       `mailto:${profile.email}` +
@@ -103,23 +115,24 @@ ${formData.message}`,
       className={`xp-window contact-window ${
         isActive ? "active-window" : ""
       } ${isMaximized ? "maximized-window" : ""}`}
-      style={
-        position && !isMaximized
+      style={{
+        ...(position && !isMaximized
           ? {
               left: `${position.x}px`,
               top: `${position.y}px`,
               transform: "none",
             }
-          : undefined
-      }
+          : {}),
+        ...(zIndex !== undefined ? { zIndex } : {}),
+      }}
       onMouseDown={onFocus}
     >
       <header className="xp-title-bar" onPointerDown={onTitleBarPointerDown}>
         <div className="xp-title">
           <span className="title-icon" aria-hidden="true">
-            ✉️
+            <XpIcon name="mail" size={17} />
           </span>
-          Contact Me - Kabir Bisanal
+          Contact Me - {profile.name}
         </div>
 
         <div className="window-controls">
@@ -163,21 +176,32 @@ ${formData.message}`,
       </div>
 
       <div className="contact-toolbar">
-        <button type="button">← Back</button>
-        <button type="button">→ Forward</button>
-        <button type="button">🔍 Search</button>
-        <button type="button">📁 Folders</button>
+        <button type="button" onClick={onClose}>
+          ← Desktop
+        </button>
+        <button type="button" onClick={onOpenProjects}>
+          Projects →
+        </button>
+        <button type="button" onClick={copyEmailAddress}>
+          <XpIcon name="mail" size={14} />{" "}
+          {emailCopied ? "Copied!" : "Copy Email"}
+        </button>
+        <button type="button" onClick={onOpenProjects}>
+          <XpIcon name="folder" size={14} /> Folders
+        </button>
       </div>
 
       <div className="address-bar">
         <span>Address</span>
 
         <div className="address-input">
-          <span aria-hidden="true">✉️</span>
+          <XpIcon name="mail" size={14} />
           C:\Kabir\Portfolio\Contact Me
         </div>
 
-        <button type="button">Go</button>
+        <button type="button" onClick={clearForm}>
+          Reset
+        </button>
       </div>
 
       <div className="contact-content">
@@ -186,64 +210,73 @@ ${formData.message}`,
             <h3>Contact Information</h3>
 
             <div className="contact-detail">
-  <span aria-hidden="true">✉️</span>
+              <XpIcon name="mail" size={18} />
 
-  <div>
-    <strong>Email</strong>
+              <div>
+                <strong>Email</strong>
 
-    {profile.email ? (
-      <a
-        className="contact-profile-link"
-        href={`mailto:${profile.email}`}
-      >
-        {profile.email}
-      </a>
-    ) : (
-      <p>Add your email later</p>
-    )}
-  </div>
-</div>
-
-           <div className="contact-detail">
-  <span aria-hidden="true">💻</span>
-
-  <div>
-    <strong>GitHub</strong>
-
-    <a
-      className="contact-profile-link"
-      href={profile.githubUrl}
-      target="_blank"
-      rel="noreferrer"
-    >
-      github.com/{profile.githubUsername}
-    </a>
-  </div>
-</div>
+                {profile.email ? (
+                  <div className="contact-email-stack">
+                    <a
+                      className="contact-profile-link"
+                      href={`mailto:${profile.email}`}
+                    >
+                      {profile.email}
+                    </a>
+                    <button
+                      type="button"
+                      className="contact-copy-chip"
+                      onClick={copyEmailAddress}
+                    >
+                      {emailCopied ? "Copied!" : "Copy"}
+                    </button>
+                  </div>
+                ) : (
+                  <p>Not configured</p>
+                )}
+              </div>
+            </div>
 
             <div className="contact-detail">
-  <span aria-hidden="true">🔗</span>
+              <XpIcon name="code" size={18} />
 
-  <div>
-    <strong>LinkedIn</strong>
+              <div>
+                <strong>GitHub</strong>
 
-    {profile.linkedInUrl ? (
-      <a
-        className="contact-profile-link"
-        href={profile.linkedInUrl}
-        target="_blank"
-        rel="noreferrer"
-      >
-        View LinkedIn profile
-      </a>
-    ) : (
-      <p>Add your LinkedIn link later</p>
-    )}
-  </div>
-</div>
+                <a
+                  className="contact-profile-link"
+                  href={profile.githubUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  github.com/{profile.githubUsername} ↗
+                </a>
+              </div>
+            </div>
 
             <div className="contact-detail">
-              <span aria-hidden="true">📍</span>
+              <XpIcon name="link" size={18} />
+
+              <div>
+                <strong>LinkedIn</strong>
+
+                {profile.linkedInUrl ? (
+                  <a
+                    className="contact-profile-link"
+                    href={profile.linkedInUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Connect on LinkedIn ↗
+                  </a>
+                ) : (
+                  <p>Not configured</p>
+                )}
+              </div>
+            </div>
+
+            <div className="contact-detail">
+              <XpIcon name="location" size={18} />
 
               <div>
                 <strong>Location</strong>
@@ -260,14 +293,13 @@ ${formData.message}`,
               Available for opportunities
             </div>
 
-            <p className="availability-description">
-              {profile.availability}
-            </p>
+            <p className="availability-description">{profile.availability}</p>
           </div>
 
           <div className="contact-tip">
-            Recruiters can use this form to prepare an email after your
-            professional email address is connected.
+            Use the form to compose an email directly, or click{" "}
+            <strong>Copy Email</strong> to message me from webmail (Gmail /
+            Outlook).
           </div>
         </aside>
 
@@ -278,8 +310,8 @@ ${formData.message}`,
             <h1>Let&apos;s get in touch</h1>
 
             <p>
-              Have an opportunity, project idea or question? Fill in the form
-              below to contact me.
+              Have an opportunity, project idea, or question? Fill in the form
+              below or copy my email directly.
             </p>
           </header>
 
@@ -346,14 +378,22 @@ ${formData.message}`,
                   handleInputChange("message", event.target.value)
                 }
                 placeholder="Write your message here..."
-                rows={8}
+                rows={7}
                 required
               />
             </div>
 
             <div className="contact-form-actions">
               <button type="submit" className="xp-button">
-                Send Message
+                Send via Email App
+              </button>
+
+              <button
+                type="button"
+                className="xp-button"
+                onClick={copyEmailAddress}
+              >
+                {emailCopied ? "Email Copied!" : "Copy Email"}
               </button>
 
               <button type="button" className="xp-button" onClick={clearForm}>
@@ -363,8 +403,8 @@ ${formData.message}`,
 
             {statusMessage && (
               <div className="contact-status-message" role="status">
-                <span aria-hidden="true">ℹ️</span>
-                {statusMessage}
+                <XpIcon name="info" size={16} />
+                <span>{statusMessage}</span>
               </div>
             )}
           </form>
@@ -372,7 +412,7 @@ ${formData.message}`,
       </div>
 
       <footer className="window-status-bar">
-        <span>Contact form and professional links</span>
+        <span>{profile.email || "Contact form and professional links"}</span>
         <span>Ready</span>
       </footer>
     </section>
