@@ -1,3 +1,15 @@
+/* XP typography, per Microsoft's Windows XP Visual Guidelines (2001):
+   Tahoma for UI text, Trebuchet MS Bold for window titles, Franklin Gothic
+   for large headings, Verdana Bold for task-pane headers. */
+:root {
+  --font-ui: Tahoma, Verdana, "Segoe UI", sans-serif;
+  --font-title: "Trebuchet MS", Tahoma, sans-serif;
+  --font-heading:
+    "Franklin Gothic Medium", "Franklin Gothic", var(--font-libre-franklin),
+    Tahoma, sans-serif;
+  --font-panel: Verdana, Tahoma, sans-serif;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -11,7 +23,7 @@ body {
 
 body {
   overflow: hidden;
-  font-family: Tahoma, Verdana, Arial, sans-serif;
+  font-family: var(--font-ui);
   background: #3c8ce7;
 }
 
@@ -43,7 +55,7 @@ button {
   padding: 24px;
   overflow: hidden;
   color: white;
-  font-family: Tahoma, Verdana, Arial, sans-serif;
+  font-family: var(--font-ui);
   text-align: center;
   background: linear-gradient(
     to bottom,
@@ -493,7 +505,7 @@ button {
 
 .welcome-information p {
   color: #333;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.65;
 }
 
@@ -1823,7 +1835,7 @@ button {
   width: 100%;
   padding: 7px 8px;
   color: #222;
-  font-family: Tahoma, Verdana, Arial, sans-serif;
+  font-family: var(--font-ui);
   font-size: 12px;
   background: white;
   border: 1px solid #7f9db9;
@@ -3928,4 +3940,40 @@ button.all-programs:hover span:last-child {
   .terminal-quick-bar button {
     flex-shrink: 0;
   }
+}
+
+/* =========================================
+   XP TYPOGRAPHY ROLES
+========================================= */
+
+.xp-title {
+  font-family: var(--font-title);
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.boot-screen-welcome,
+.welcome-information h1,
+.about-introduction h1,
+.resume-header h1,
+.contact-heading h1,
+.project-details-heading h1 {
+  font-family: var(--font-heading);
+  font-weight: 500;
+}
+
+.start-button {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-style: italic;
+}
+
+.sidebar-section h3,
+.about-sidebar-section h3,
+.resume-sidebar-box h3,
+.contact-sidebar-box h3,
+.project-status-box h3 {
+  font-family: var(--font-panel);
+  font-size: 12px;
+  font-weight: bold;
 }

@@ -1,5 +1,6 @@
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata } from "next";
+import { Libre_Franklin } from "next/font/google";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -99,13 +100,23 @@ const jsonLd = {
   },
 };
 
+// Free stand-in for Franklin Gothic, which XP used for large headings.
+// Only used when Franklin Gothic itself isn't installed (non-Windows devices).
+const libreFranklin = Libre_Franklin({
+  subsets: ["latin"],
+  weight: ["500", "700"],
+  style: ["normal", "italic"],
+  display: "swap",
+  variable: "--font-libre-franklin",
+});
+
 type RootLayoutProps = Readonly<{
   children: React.ReactNode;
 }>;
 
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
-    <html lang="en">
+    <html lang="en" className={libreFranklin.variable}>
       <body>
         <script
           type="application/ld+json"
