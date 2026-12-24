@@ -373,7 +373,7 @@ export default function DesktopIcons({
             }}
           >
             <span className="desktop-icon-image" aria-hidden="true">
-              <XpIcon name={item.iconName} size={42} />
+              <XpIcon name={item.iconName} size={48} />
             </span>
 
             <span className="desktop-icon-title">{item.title}</span>
